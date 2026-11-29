@@ -27,6 +27,7 @@ public class KSkillsPerks {
         NeoForge.EVENT_BUS.addListener(ConfigOverrides::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(ConfigOverrides::onServerStopped);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> IndustryTicker.clearStoked());
+        com.kragnoth.kskillsperks.worldgen.NetherBiomeSwap.register();
         ModAttachments.REGISTER.register(modBus);
         modBus.addListener(NetworkHandler::register);
         // Pufferfish's Skills loads skill trees when the server starts, so registering here is early enough.

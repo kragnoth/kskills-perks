@@ -34,6 +34,9 @@ public final class PerksConfig {
     public static final Val<List<? extends String>> LOCKED_UNIQUES;
     public static final Val<String> HOLLOWED_SET;
 
+    // World generation (1.3.0)
+    public static final Val<List<? extends String>> NETHER_BIOME_SWAPS;
+
     // Bulwark
     public static final Val<Integer> LAST_STAND_COOLDOWN;
     public static final Val<Double> SHIELD_WALL_REDUCTION;
@@ -192,6 +195,14 @@ public final class PerksConfig {
                 () -> "", o -> o instanceof String));
         HOLLOWED_SET = new Val<>(b.comment("Hallmarked set whose pieces (and the locked uniques) go cold on released players")
                 .define("hollowed_set", "hallmarked.set.hollowed"));
+        b.pop();
+
+        b.push("worldgen");
+        NETHER_BIOME_SWAPS = new Val<>(b.comment("Nether biomes to replace after other mods inject theirs, as \"from=to\".",
+                        "The replacement takes the same climate slot; only new chunks change. Empty list = off.",
+                        "Default: Incision's Eroded Yard (pillars through the roof) becomes Crimson Forest.")
+                .defineListAllowEmpty("nether_biome_swaps", List.of("incision:eroded_yard=minecraft:crimson_forest"),
+                        () -> "", o -> o instanceof String));
         b.pop();
 
         SPEC = b.build();

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- `[worldgen] nether_biome_swaps`: replace Nether biomes after other mods inject them ("from=to"). Default turns Incision's
+  Eroded Yard into Crimson Forest (its weatherrack pillars ran through the Nether roof). New chunks only.
+
 ## 1.2.0
 - The Hollow moves into the mod (from the pack's KubeJS): per-player Hollow state, `/kskills hollow ...`, residue drops, taken
   spawns, Hollowed gear going cold, a HUD meter. Imports the pack's old scoreboards/tags on first login. `[hollow]` config section.
