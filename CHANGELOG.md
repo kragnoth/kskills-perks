@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+- Crop Growth also speeds Cog & Cultivar trellis and field crops, My Nether's Delight bullet pepper, powdery cane and
+  fungus colonies, and vanilla stems, berry bushes, cave vines and propagules (all optional entries in `kskills_perks:growable`).
+
 ## 1.3.0
 - `[worldgen] nether_biome_swaps`: replace Nether biomes after other mods inject them ("from=to"). Default turns Incision's
   Eroded Yard into Crimson Forest (its weatherrack pillars ran through the Nether roof). New chunks only.
