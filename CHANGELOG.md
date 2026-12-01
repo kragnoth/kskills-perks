@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+- Crop Growth default raised to the Gearwright's packs' tuning: `crop_chance` 0.05/0.1/0.2 (was 0.025/0.05/0.1), so a
+  regenerated config keeps the stronger perk. Existing configs keep whatever they hold.
+
 ## 1.6.0
 - Removed the 1.4.0 `[marauders]` zombie switches (unused; the pack went back to undead zombies). Corruption visions stay.
   An old `[marauders]` section left in a config file is ignored.

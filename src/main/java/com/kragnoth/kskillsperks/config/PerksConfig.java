@@ -158,7 +158,7 @@ public final class PerksConfig {
         b.push("industry");
         CROP_RADIUS = new Val<>(b.comment("Crop growth radius for levels 1/2/3").defineList("crop_radius", List.of(5, 7, 9), () -> 5, o -> o instanceof Integer));
         CROP_CHANCE = new Val<>(b.comment("Extra random-tick chance per growable block every 2 seconds, levels 1/2/3")
-                .defineList("crop_chance", List.of(0.025, 0.05, 0.1), () -> 0.025, o -> o instanceof Double));
+                .defineList("crop_chance", List.of(0.05, 0.1, 0.2), () -> 0.05, o -> o instanceof Double));
         RANCHER_RADIUS = new Val<>(b.defineInRange("rancher_radius", 8, 1, 32));
         RANCHER_SECONDS = new Val<>(b.comment("Seconds of growth added to nearby babies every 2 seconds").defineInRange("rancher_seconds", 4, 1, 60));
         OVERCLOCK_RADIUS = new Val<>(b.comment("Overclock radius for levels 1/2/3").defineList("overclock_radius", List.of(6, 8, 12), () -> 6, o -> o instanceof Integer));
