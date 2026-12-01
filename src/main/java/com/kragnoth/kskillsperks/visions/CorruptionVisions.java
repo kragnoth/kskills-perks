@@ -18,7 +18,8 @@ import java.util.UUID;
  * Corruption visions (1.5.0): Thaumaturge and NeoVitae progression changes what a player sees through Wasteland Vision.
  * Every few seconds each player's levels are read and, past a threshold, the player is locked into that mod's vision
  * (Wasteland Vision's per-player lock); below the lower "off" threshold the lock is lifted and the vision switches off.
- *   thaumic: Thaumaturge warp (permanent + normal + temporary) + flux_boost x the flux saturation of the player's chunk
+ *   thaumic: Thaumaturge warp (permanent + normal + temporary), + flux_boost x the flux saturation of the player's chunk
+ *            once their own warp is at least flux_min_warp (chunk flux never triggers it alone)
  *   vitae:   NeoVitae soul network LP
  * Both on: the one further past its threshold wins (the current one keeps it unless the other leads by 20%).
  * A lock this mod didn't set (an op's /wastelandvision lock or release) is never touched.
@@ -54,8 +55,10 @@ public final class CorruptionVisions {
 
     public static double thaumicLevel(ServerPlayer sp) {
         if (!Thaum.resolve()) return 0;
+        double warp = Thaum.warp(sp);
+        if (warp <= 0 || warp < PerksConfig.CV_FLUX_MIN_WARP.get()) return warp;     // flux alone never triggers it
         double sat = Math.min(2.0, Thaum.fluxSaturation(sp.level(), sp.blockPosition()));
-        return Thaum.warp(sp) + PerksConfig.CV_FLUX_BOOST.get() * sat;
+        return warp + PerksConfig.CV_FLUX_BOOST.get() * sat;
     }
 
     public static double vitaeLevel(ServerPlayer sp) {

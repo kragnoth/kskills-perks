@@ -44,6 +44,7 @@ public final class PerksConfig {
     public static final Val<Double> CV_THAUMIC_ON;
     public static final Val<Double> CV_THAUMIC_OFF;
     public static final Val<Double> CV_FLUX_BOOST;
+    public static final Val<Double> CV_FLUX_MIN_WARP;
     public static final Val<String> CV_VITAE_VISION;
     public static final Val<Double> CV_VITAE_ON;
     public static final Val<Double> CV_VITAE_OFF;
@@ -227,6 +228,8 @@ public final class PerksConfig {
         CV_THAUMIC_OFF = new Val<>(b.comment("Thaumic level below which it switches off again").defineInRange("thaumic_off", 25.0, 0.0, 10000.0));
         CV_FLUX_BOOST = new Val<>(b.comment("Added to the thaumic level per 1.0 flux saturation (flux / aura base) of the player's chunk, capped at 2.0")
                 .defineInRange("flux_boost", 30.0, 0.0, 10000.0));
+        CV_FLUX_MIN_WARP = new Val<>(b.comment("Chunk flux only counts while the player's own warp is at least this (flux never triggers the vision by itself)")
+                .defineInRange("flux_min_warp", 10.0, 0.0, 10000.0));
         CV_VITAE_VISION = new Val<>(b.comment("Vision folder for NeoVitae (\"\" = off)").define("vitae_vision", "sanguine_rot"));
         CV_VITAE_ON = new Val<>(b.comment("Soul network LP that switches the vision on").defineInRange("vitae_on", 50000.0, 0.0, 1.0E9));
         CV_VITAE_OFF = new Val<>(b.comment("LP below which it switches off again").defineInRange("vitae_off", 30000.0, 0.0, 1.0E9));

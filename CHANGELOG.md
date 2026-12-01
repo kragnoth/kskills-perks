@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+- Corruption visions: chunk flux only adds to the thaumic level while the player's own warp is at least
+  `flux_min_warp` (default 10), so standing in a fluxed area never triggers the vision by itself.
+
 ## 1.6.1
 - Crop Growth default raised to the Gearwright's packs' tuning: `crop_chance` 0.05/0.1/0.2 (was 0.025/0.05/0.1), so a
   regenerated config keeps the stronger perk. Existing configs keep whatever they hold.

@@ -34,7 +34,8 @@ add `gh_residue_<n>` tags; the highest is taken in). Holding / releasing also ru
 ## Corruption visions (1.5.0)
 
 `[corruption_visions]` (off by default). Every `interval` ticks each player's levels are read:
-- **thaumic** = Thaumaturge warp (permanent + normal + temporary) + `flux_boost` x the flux saturation of the chunk they stand in
+- **thaumic** = Thaumaturge warp (permanent + normal + temporary), plus `flux_boost` x the flux saturation of the chunk they
+  stand in once their own warp is at least `flux_min_warp` (flux alone never triggers it)
 - **vitae** = NeoVitae soul network LP
 
 Past `*_on` the player is locked into that vision (Wasteland Vision's per-player lock); below `*_off` the lock lifts and the
