@@ -30,5 +30,19 @@ versionRange="[0.19.0,)"
 ordering="AFTER"
 side="BOTH"
 
+[[dependencies.${mod_id}]]
+modId="ponder"
+type="optional"
+versionRange="[1.0,)"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.${mod_id}]]
+modId="thaumaturge"
+type="optional"
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
 [[mixins]]
 config="${mod_id}.mixins.json"

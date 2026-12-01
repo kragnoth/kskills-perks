@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0
+- Ponder scenes for Thaumaturge items, shown with "Hold [W] to Ponder" like Create's: Salis Mundus (bookshelf, crafting
+  table and cauldron transmutations), Research Table, Crucible, Infusion Altar (matrix, pedestals, arcane stone) and
+  Essentia Smelter (with alembics). Only active when the Ponder library (Create 6) and Thaumaturge are installed.
+
 ## 1.6.2
 - Corruption visions: chunk flux only adds to the thaumic level while the player's own warp is at least
   `flux_min_warp` (default 10), so standing in a fluxed area never triggers the vision by itself.

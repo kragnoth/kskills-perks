@@ -28,6 +28,14 @@ public final class ClientModEvents {
         event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR, KSkillsPerks.id("hollow"), HollowHud::render);
     }
 
+    /** Ponder scenes for other mods' items (Thaumaturge), only when the Ponder library (Create 6) is installed. */
+    @SubscribeEvent
+    public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("ponder")) {
+            com.kragnoth.kskillsperks.client.ponder.KPonderPlugin.register();
+        }
+    }
+
     @SubscribeEvent
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(MAGNET);

@@ -42,6 +42,14 @@ Past `*_on` the player is locked into that vision (Wasteland Vision's per-player
 vision switches off. Both past: the one further past its threshold wins. Op locks and releases are never touched.
 Thaumaturge, NeoVitae and Wasteland Vision are all optional (reflection).
 
+## Ponders (1.7.0)
+With Create 6 (its bundled Ponder library) installed, items from other mods get Ponder scenes: hold **[W]** over the item
+in JEI or the inventory, as with Create's own items. Thaumaturge (when present): Salis Mundus transmutations, the Research
+Table, Crucible alchemy, the Infusion Altar and the Essentia Smelter. Code in `client/ponder/`; schematics are made by
+`tools/gen_ponder_schematics.py`; scene text must also be in `en_us.json` (`tools/ponder_lang.py` syncs it from the
+`text(...)` calls). Ponder and Thaumaturge are optional dependencies.
+
 ## Building
-Put `puffish_skills-0.19.2-1.21-neoforge.jar` in `libs/`, then `./gradlew build`. Bump `mod_version` in `gradle.properties`
+Put `puffish_skills-0.19.2-1.21-neoforge.jar` and `ponder-neoforge-1.0.82+mc1.21.1.jar` (from Create 6.0.10's
+`META-INF/jarjar/`) in `libs/`, then `./gradlew build`. Bump `mod_version` in `gradle.properties`
 for every change.

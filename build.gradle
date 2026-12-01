@@ -32,6 +32,8 @@ dependencies {
     // Pufferfish's Skills 0.19.2 (the exact jar the pack runs); production NeoForge jars use Mojang names.
     compileOnly files('libs/puffish_skills-0.19.2-1.21-neoforge.jar')
     runtimeOnly files('libs/puffish_skills-0.19.2-1.21-neoforge.jar')
+    // Ponder 1.0.82 (bundled inside Create 6.0.10's jar, META-INF/jarjar); compile-only, the ponder module loads only if present.
+    compileOnly files('libs/ponder-neoforge-1.0.82+mc1.21.1.jar')
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
