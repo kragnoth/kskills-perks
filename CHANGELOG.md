@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0
+- `[marauders]`: optional switches for packs that reskin zombies as living raiders - no daylight burning, no drowned/zombie
+  water conversion, no zombie villager infection, ignore villagers unprovoked, no chicken jockeys. Applies to the types in
+  `marauders.mobs` (zombie, husk, drowned by default). Every switch defaults to false: existing packs are unaffected.
+
 ## 1.3.1
 - Crop Growth also speeds Cog & Cultivar trellis and field crops, My Nether's Delight bullet pepper, powdery cane and
   fungus colonies, and vanilla stems, berry bushes, cave vines and propagules (all optional entries in `kskills_perks:growable`).

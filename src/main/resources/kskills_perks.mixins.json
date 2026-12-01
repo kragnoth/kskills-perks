@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.kragnoth.kskillsperks.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ChunkGeneratorAccessor", "ItemStackMixin", "MultiNoiseBiomeSourceAccessor", "PlayerMixin", "StokerFurnaceMixin"],
+  "mixins": ["ChunkGeneratorAccessor", "HuskMixin", "ItemStackMixin", "MobAccessor", "MultiNoiseBiomeSourceAccessor",
+    "NearestAttackableTargetGoalAccessor", "PlayerMixin", "StokerFurnaceMixin", "ZombieMixin"],
   "injectors": { "defaultRequire": 1 }
 }
