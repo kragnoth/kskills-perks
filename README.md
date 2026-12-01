@@ -31,20 +31,6 @@ add `gh_residue_<n>` tags; the highest is taken in). Holding / releasing also ru
 - A small Hollow meter left of the hotbar while the chance is above 0.
 - Everything is in the `[hollow]` section of `kskills_perks-common.toml`.
 
-## Marauders (1.4.0)
-
-For packs that reskin zombies as living raiders. `[marauders]` in `kskills_perks-common.toml` (per-world overrides
-work too); every switch defaults to `false`, so packs that don't set them keep vanilla zombies.
-
-| Key | Effect |
-|---|---|
-| `mobs` | Entity types affected (default zombie, husk, drowned) |
-| `no_sunburn` | No burning in daylight |
-| `no_water_conversion` | Zombies don't become drowned, husks don't become zombies |
-| `no_villager_infection` | Villagers killed by zombies die instead of turning into zombie villagers |
-| `ignore_villagers` | No unprovoked attacks on villagers |
-| `no_chicken_jockeys` | Babies don't spawn on chickens |
-
 ## Corruption visions (1.5.0)
 
 `[corruption_visions]` (off by default). Every `interval` ticks each player's levels are read:

@@ -37,14 +37,6 @@ public final class PerksConfig {
     // World generation (1.3.0)
     public static final Val<List<? extends String>> NETHER_BIOME_SWAPS;
 
-    // Marauders (1.4.0): zombie-type mobs as living raiders. All off by default.
-    public static final Val<List<? extends String>> MARAUDER_MOBS;
-    public static final Val<Boolean> MARAUDER_NO_SUNBURN;
-    public static final Val<Boolean> MARAUDER_NO_WATER_CONVERSION;
-    public static final Val<Boolean> MARAUDER_NO_VILLAGER_INFECTION;
-    public static final Val<Boolean> MARAUDER_IGNORE_VILLAGERS;
-    public static final Val<Boolean> MARAUDER_NO_CHICKEN_JOCKEYS;
-
     // Corruption visions (1.5.0): Thaumaturge / NeoVitae progression drives Wasteland Vision locks. Off by default.
     public static final Val<Boolean> CV_ENABLED;
     public static final Val<Integer> CV_INTERVAL;
@@ -222,23 +214,6 @@ public final class PerksConfig {
                         "Default: Incision's Eroded Yard (pillars through the roof) becomes Crimson Forest.")
                 .defineListAllowEmpty("nether_biome_swaps", List.of("incision:eroded_yard=minecraft:crimson_forest"),
                         () -> "", o -> o instanceof String));
-        b.pop();
-
-        b.comment("Marauders: make zombie-type mobs behave like living raiders (for packs that reskin them as people).",
-                "Every switch defaults to false, so nothing changes unless a pack turns it on.").push("marauders");
-        MARAUDER_MOBS = new Val<>(b.comment("Entity types the switches below apply to (zombies and their subtypes only)")
-                .defineListAllowEmpty("mobs", List.of("minecraft:zombie", "minecraft:husk", "minecraft:drowned"),
-                        () -> "", o -> o instanceof String));
-        MARAUDER_NO_SUNBURN = new Val<>(b.comment("They don't catch fire in daylight")
-                .define("no_sunburn", false));
-        MARAUDER_NO_WATER_CONVERSION = new Val<>(b.comment("Zombies don't become drowned underwater, husks don't become zombies")
-                .define("no_water_conversion", false));
-        MARAUDER_NO_VILLAGER_INFECTION = new Val<>(b.comment("Villagers killed by zombies die instead of becoming zombie villagers")
-                .define("no_villager_infection", false));
-        MARAUDER_IGNORE_VILLAGERS = new Val<>(b.comment("They don't go after villagers unprovoked (still fight players, golems, anything that hits them)")
-                .define("ignore_villagers", false));
-        MARAUDER_NO_CHICKEN_JOCKEYS = new Val<>(b.comment("Babies don't spawn riding chickens")
-                .define("no_chicken_jockeys", false));
         b.pop();
 
         b.comment("Corruption visions: Thaumaturge warp/flux and NeoVitae LP lock players into Wasteland Vision visions.",

@@ -28,7 +28,6 @@ public class KSkillsPerks {
         NeoForge.EVENT_BUS.addListener(ConfigOverrides::onServerStopped);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> IndustryTicker.clearStoked());
         com.kragnoth.kskillsperks.worldgen.NetherBiomeSwap.register();
-        com.kragnoth.kskillsperks.marauders.Marauders.register();
         com.kragnoth.kskillsperks.visions.CorruptionVisions.register();
         ModAttachments.REGISTER.register(modBus);
         modBus.addListener(NetworkHandler::register);

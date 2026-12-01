@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+- Removed the 1.4.0 `[marauders]` zombie switches (unused; the pack went back to undead zombies). Corruption visions stay.
+  An old `[marauders]` section left in a config file is ignored.
+
 ## 1.5.0
 - `[corruption_visions]` (off by default): Thaumaturge warp (+ local flux) and NeoVitae soul network LP lock players into
   Wasteland Vision visions past an "on" threshold and lift them below "off" (hysteresis). Op locks/releases are left alone.
