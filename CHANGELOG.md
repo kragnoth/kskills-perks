@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+- `[corruption_visions]` (off by default): Thaumaturge warp (+ local flux) and NeoVitae soul network LP lock players into
+  Wasteland Vision visions past an "on" threshold and lift them below "off" (hysteresis). Op locks/releases are left alone.
+  Soft dependencies only (reflection); needs Wasteland Vision 0.24.5+ for visions to switch off again.
+
 ## 1.4.0
 - `[marauders]`: optional switches for packs that reskin zombies as living raiders - no daylight burning, no drowned/zombie
   water conversion, no zombie villager infection, ignore villagers unprovoked, no chicken jockeys. Applies to the types in

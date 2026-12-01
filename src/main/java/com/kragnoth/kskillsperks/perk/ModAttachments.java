@@ -25,6 +25,10 @@ public final class ModAttachments {
                     .serialize(com.kragnoth.kskillsperks.hollow.HollowData.CODEC).copyOnDeath().build());
 
     /** Game time when Last Stand can trigger again. */
+    /** Corruption visions (1.5.0): the Wasteland Vision lock this mod set last ("" = none), so manual locks are left alone. */
+    public static final Supplier<AttachmentType<String>> AUTO_VISION = REGISTER.register("auto_vision",
+            () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());
+
     public static final Supplier<AttachmentType<Long>> LAST_STAND_READY = REGISTER.register("last_stand_ready",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
 }

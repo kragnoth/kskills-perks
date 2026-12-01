@@ -45,6 +45,17 @@ public final class PerksConfig {
     public static final Val<Boolean> MARAUDER_IGNORE_VILLAGERS;
     public static final Val<Boolean> MARAUDER_NO_CHICKEN_JOCKEYS;
 
+    // Corruption visions (1.5.0): Thaumaturge / NeoVitae progression drives Wasteland Vision locks. Off by default.
+    public static final Val<Boolean> CV_ENABLED;
+    public static final Val<Integer> CV_INTERVAL;
+    public static final Val<String> CV_THAUMIC_VISION;
+    public static final Val<Double> CV_THAUMIC_ON;
+    public static final Val<Double> CV_THAUMIC_OFF;
+    public static final Val<Double> CV_FLUX_BOOST;
+    public static final Val<String> CV_VITAE_VISION;
+    public static final Val<Double> CV_VITAE_ON;
+    public static final Val<Double> CV_VITAE_OFF;
+
     // Bulwark
     public static final Val<Integer> LAST_STAND_COOLDOWN;
     public static final Val<Double> SHIELD_WALL_REDUCTION;
@@ -228,6 +239,22 @@ public final class PerksConfig {
                 .define("ignore_villagers", false));
         MARAUDER_NO_CHICKEN_JOCKEYS = new Val<>(b.comment("Babies don't spawn riding chickens")
                 .define("no_chicken_jockeys", false));
+        b.pop();
+
+        b.comment("Corruption visions: Thaumaturge warp/flux and NeoVitae LP lock players into Wasteland Vision visions.",
+                "Past a level's 'on' threshold the player is locked into its vision; below 'off' the lock lifts and it switches off.",
+                "Locks set by ops (/wastelandvision lock|release) are never touched. Needs Wasteland Vision 0.24.5+.").push("corruption_visions");
+        CV_ENABLED = new Val<>(b.comment("Turn the whole feature on").define("enabled", false));
+        CV_INTERVAL = new Val<>(b.comment("Ticks between checks per player").defineInRange("interval", 60, 20, 1200));
+        CV_THAUMIC_VISION = new Val<>(b.comment("Vision folder for Thaumaturge corruption (\"\" = off)").define("thaumic_vision", "thaumic_taint"));
+        CV_THAUMIC_ON = new Val<>(b.comment("Thaumic level that switches the vision on: warp (permanent + normal + temporary) + flux boost")
+                .defineInRange("thaumic_on", 40.0, 0.0, 10000.0));
+        CV_THAUMIC_OFF = new Val<>(b.comment("Thaumic level below which it switches off again").defineInRange("thaumic_off", 25.0, 0.0, 10000.0));
+        CV_FLUX_BOOST = new Val<>(b.comment("Added to the thaumic level per 1.0 flux saturation (flux / aura base) of the player's chunk, capped at 2.0")
+                .defineInRange("flux_boost", 30.0, 0.0, 10000.0));
+        CV_VITAE_VISION = new Val<>(b.comment("Vision folder for NeoVitae (\"\" = off)").define("vitae_vision", "sanguine_rot"));
+        CV_VITAE_ON = new Val<>(b.comment("Soul network LP that switches the vision on").defineInRange("vitae_on", 50000.0, 0.0, 1.0E9));
+        CV_VITAE_OFF = new Val<>(b.comment("LP below which it switches off again").defineInRange("vitae_off", 30000.0, 0.0, 1.0E9));
         b.pop();
 
         SPEC = b.build();

@@ -45,6 +45,16 @@ work too); every switch defaults to `false`, so packs that don't set them keep v
 | `ignore_villagers` | No unprovoked attacks on villagers |
 | `no_chicken_jockeys` | Babies don't spawn on chickens |
 
+## Corruption visions (1.5.0)
+
+`[corruption_visions]` (off by default). Every `interval` ticks each player's levels are read:
+- **thaumic** = Thaumaturge warp (permanent + normal + temporary) + `flux_boost` x the flux saturation of the chunk they stand in
+- **vitae** = NeoVitae soul network LP
+
+Past `*_on` the player is locked into that vision (Wasteland Vision's per-player lock); below `*_off` the lock lifts and the
+vision switches off. Both past: the one further past its threshold wins. Op locks and releases are never touched.
+Thaumaturge, NeoVitae and Wasteland Vision are all optional (reflection).
+
 ## Building
 Put `puffish_skills-0.19.2-1.21-neoforge.jar` in `libs/`, then `./gradlew build`. Bump `mod_version` in `gradle.properties`
 for every change.
