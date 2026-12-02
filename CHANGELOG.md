@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0
+- `[create_flux]`: Create machines release Thaumaturge flux into the chunk when they process recipes listed in
+  `recipes` (`"recipe_id=flux"`, trailing `*` = prefix match), like Thaumaturge's own machines. Counted once per craft
+  at the machine: basin mixing/compacting, pressing (basin, belt, depot, ground), crushing wheels, millstone, saw, fans,
+  deployer, spout. Mixins into Create 6 (SmartBlockEntityTicker, ProcessingRecipe.rollResults, BasinRecipe.apply) in a
+  separate, non-required mixin config that applies only when Create is installed; Thaumaturge reached by reflection.
+  Empty list by default, so nothing changes until a pack lists recipes.
+
 ## 1.7.0
 - Ponder scenes for Thaumaturge items, shown with "Hold [W] to Ponder" like Create's: Salis Mundus (bookshelf, crafting
   table and cauldron transmutations), Research Table, Crucible, Infusion Altar (matrix, pedestals, arcane stone) and

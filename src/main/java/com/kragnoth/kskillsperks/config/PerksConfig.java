@@ -48,6 +48,8 @@ public final class PerksConfig {
     public static final Val<String> CV_VITAE_VISION;
     public static final Val<Double> CV_VITAE_ON;
     public static final Val<Double> CV_VITAE_OFF;
+    public static final Val<Boolean> CF_ENABLED;
+    public static final Val<List<? extends String>> CF_RECIPES;
 
     // Bulwark
     public static final Val<Integer> LAST_STAND_COOLDOWN;
@@ -233,6 +235,16 @@ public final class PerksConfig {
         CV_VITAE_VISION = new Val<>(b.comment("Vision folder for NeoVitae (\"\" = off)").define("vitae_vision", "sanguine_rot"));
         CV_VITAE_ON = new Val<>(b.comment("Soul network LP that switches the vision on").defineInRange("vitae_on", 50000.0, 0.0, 1.0E9));
         CV_VITAE_OFF = new Val<>(b.comment("LP below which it switches off again").defineInRange("vitae_off", 30000.0, 0.0, 1.0E9));
+        b.pop();
+
+        b.comment("Create machines release Thaumaturge flux into the chunk when they process listed recipes, the way",
+                "Thaumaturge's own machines do. Counted once per craft (per item for in-world/belt processing) at the machine.",
+                "Covers every Create processing machine: mixer/press in a basin, press on belt/depot/ground, crushing wheels,",
+                "millstone, saw, fans (washing/haunting/smoking/blasting), deployer, spout. Needs Create and Thaumaturge.").push("create_flux");
+        CF_ENABLED = new Val<>(b.comment("Turn the feature on").define("enabled", true));
+        CF_RECIPES = new Val<>(b.comment("\"recipe_id=flux\" pairs. A trailing * matches any recipe id starting with what's before it,",
+                        "e.g. \"mypack:thaumic/crush_*=0.5\". The first matching entry wins. Empty = nothing releases flux.")
+                .defineListAllowEmpty("recipes", List.of(), () -> "", o -> o instanceof String));
         b.pop();
 
         SPEC = b.build();

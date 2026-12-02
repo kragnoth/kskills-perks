@@ -49,6 +49,13 @@ Table, Crucible alchemy, the Infusion Altar and the Essentia Smelter. Code in `c
 `tools/gen_ponder_schematics.py`; scene text must also be in `en_us.json` (`tools/ponder_lang.py` syncs it from the
 `text(...)` calls). Ponder and Thaumaturge are optional dependencies.
 
+## Create flux (1.8.0)
+`[create_flux]` (enabled, empty list by default). List recipes as `"recipe_id=flux"` (a trailing `*` matches every
+id with that prefix; first match wins). When any Create processing machine completes one of them, that much flux is
+added to the machine's chunk through Thaumaturge's `AuraHelper.addFlux`. Basins count one per successful craft (their
+simulated pass is ignored); belt/ground processing counts per item; a player applying an item by hand counts nothing.
+Needs Create 6 and Thaumaturge; without either the feature does nothing.
+
 ## Building
 Put `puffish_skills-0.19.2-1.21-neoforge.jar` and `ponder-neoforge-1.0.82+mc1.21.1.jar` (from Create 6.0.10's
 `META-INF/jarjar/`) in `libs/`, then `./gradlew build`. Bump `mod_version` in `gradle.properties`

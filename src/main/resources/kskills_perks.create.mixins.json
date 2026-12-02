@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kragnoth.kskillsperks.mixin.create",
+  "plugin": "com.kragnoth.kskillsperks.mixin.create.CreateMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["SmartBlockEntityTickerMixin", "ProcessingRecipeMixin", "BasinRecipeMixin"],
+  "injectors": { "defaultRequire": 0 }
+}
