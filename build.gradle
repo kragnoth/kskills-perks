@@ -24,6 +24,14 @@ neoForge {
         }
         // Server tests (devtest/PerkTests) inside a mod pack: copy the pack's mods, config and kubejs to run/pack, without this mod.
         // -Ppack=small uses run/small instead: only the mods the trees need, for quick reruns.
+        // tools/client_shots.sh: a hidden client that photographs the trees.
+        clientShots {
+            client()
+            gameDirectory = project.file('run/client')
+            systemProperty 'kskills.shots', 'true'
+            jvmArgument '-Xmx3G'
+            programArguments.addAll '--width', '1280', '--height', '960'
+        }
         packGameTestServer {
             type = 'gameTestServer'
             gameDirectory = project.file('run/' + (project.findProperty('pack') ?: 'pack'))

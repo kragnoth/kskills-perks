@@ -67,4 +67,5 @@ scenes. Code in `client/ponder/`; schematics from `tools/gen_ponder_schematics.p
 Java 25. Copy the jars named in `libs/README.txt` into `libs/`, then `./gradlew build`.
 
 Server tests: `./gradlew runPackGameTestServer` runs `devtest/PerkTests` in the pack copied to `run/pack` (its mods, config and
-kubejs, without this mod and without JourneyMap, which crashes on test servers); `-Ppack=small` uses `run/small`. They need the six `kskills` trees. Not in the jar.
+kubejs, without this mod and without JourneyMap, which crashes on test servers); `-Ppack=small` uses `run/small`. They need the six `kskills` trees, which `tools/gen_trees.py` writes for a pack. Not in the jar.
+`tools/client_shots.sh` boots a hidden client and photographs the trees.

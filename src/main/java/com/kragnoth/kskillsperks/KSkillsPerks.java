@@ -45,6 +45,13 @@ public class KSkillsPerks {
                 LOGGER.error("Playtests not available", e);
             }
         }
+        if (Boolean.getBoolean("kskills.shots")) {
+            try { // dev only, not in the jar
+                Class.forName("com.kragnoth.kskillsperks.devtest.ClientShots").getMethod("init").invoke(null);
+            } catch (ReflectiveOperationException e) {
+                LOGGER.error("Client shots not available", e);
+            }
+        }
         LOGGER.info("Registered Pufferfish's Skills reward types {} and {}", PerkReward.ID,
                 com.kragnoth.kskillsperks.perk.ConditionalAttributeReward.ID);
     }
