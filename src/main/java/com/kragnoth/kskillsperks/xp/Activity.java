@@ -15,6 +15,16 @@ public enum Activity {
     /** A block was placed at a spot this player didn't place at lately [block id, 1; 0.25 for the tag kskills_perks:plain_blocks]. */
     BLOCK_PLACED,
 
+    /** A ripe crop was harvested by hand, by breaking it or in place [crop block, or Cultivar species; see below].
+     *  The amount is 1 for a crop this player hasn't cut much lately and falls towards 0.2 the more of the same they cut. */
+    CROP_HARVESTED,
+    /** [entity id of the young, falls like CROP_HARVESTED] */
+    ANIMAL_BRED,
+
+    // --- Cog & Cultivar
+    /** A plant species learned for the first time [plant id, 1]. */
+    PLANT_DISCOVERED,
+
     // --- Thaumaturge
     /** [research id, new stage] */
     RESEARCH_STAGE,

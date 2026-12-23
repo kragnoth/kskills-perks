@@ -30,7 +30,10 @@ public enum Perk {
     // Blood
     OPEN_VEIN, GLEANER, DEBT, TOLL, SECOND_HEART,
     // Thaumaturgy
-    SCRUBBER, GROUNDING, CLEAR_HEAD, WELLSPRING, LEYBORN;
+    SCRUBBER, GROUNDING, CLEAR_HEAD, WELLSPRING, LEYBORN,
+    // --- 2.1.0
+    // Farmer (with CROP_GROWTH, RANCHER and AUTO_REPLANT)
+    BUMPER_CROP, TWINS, GOOD_START, THRIFT, SOFT_STEP, HARVEST_MOON;
 
     public final String id = name().toLowerCase(Locale.ROOT);
 

@@ -89,7 +89,7 @@ public final class GatherEvents {
                 if (stack.is(seed) && !stack.isEmpty()) {
                     stack.shrink(1);
                     drop.setItem(stack);
-                    REPLANTS.add(new Replant(level, pos.immutable(), crop.getStateForAge(0)));
+                    REPLANTS.add(new Replant(level, pos.immutable(), crop.getStateForAge(FarmPerks.startAge(player, crop.getMaxAge()))));
                     break;
                 }
             }

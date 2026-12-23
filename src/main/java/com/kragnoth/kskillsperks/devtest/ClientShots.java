@@ -26,7 +26,7 @@ import java.util.Optional;
 
 /** Dev-only: boots a client into a flat world, photographs every tree and the ore outlines, then quits. Pictures: run/client/shots. */
 public final class ClientShots {
-    private static final List<String> TREES = List.of("melee", "ranged", "engineer", "builder", "blood", "thaumaturgy");
+    private static final List<String> TREES = List.of("melee", "ranged", "engineer", "builder", "farmer", "blood", "thaumaturgy");
     private static int step = 0, wait = 40;
 
     public static void init() {

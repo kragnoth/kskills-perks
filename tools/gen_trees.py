@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the six kskills trees (melee, ranged, engineer, builder, blood, thaumaturgy) for a 26.1.2 pack.
+"""Writes the seven kskills trees (melee, ranged, engineer, builder, farmer, blood, thaumaturgy) for a 26.1.2 pack.
 
     gen_trees.py <pack minecraft folder> <output folder>      # e.g. <pack>/kubejs/data/kskills; the output folder is replaced
 
@@ -92,6 +92,18 @@ TREES={
   "Reach":[("Tiptoes","minecraft:ladder","reach .5","Nearly."),("Long Trowel","minecraft:iron_shovel","reach .5","Made it yourself."),("Lean Out","minecraft:oak_trapdoor","reach .5","Don't tell the foreman."),("Boom","minecraft:lightning_rod","reach .5","Swing it round."),("Plumb Line","minecraft:string","reach .5,luck .25","Gravity is never wrong."),("Arm's Length","minecraft:end_rod","reach 1.5","The far wall is right here.")],
   "Carpentry":[("Splinters","minecraft:stick","axe .1","Character building."),("Square Cut","minecraft:oak_slab","axe .05,shovel .1","Ninety. Exactly."),("Packed Lunch","minecraft:baked_potato","eat .15","On the beam, legs dangling."),("Joinery","minecraft:crafting_table","hp 1,axe .1","No nails."),("Tea Break","minecraft:flower_pot","regen .1","Union rules."),("Raised the Roof","minecraft:oak_stairs","hp 1,axe .15,regen .1","And it doesn't leak. Much.")],
   "Site":[("Work Boots","minecraft:leather_boots","speed .02","Steel in the toe."),("Up the Steps","minecraft:stone_stairs","step .5","Two at a time."),("Head for Heights","minecraft:feather","safe 2","Look at the wall, not the ground."),("Muddy Site","minecraft:mud_bricks","moveeff .15","Boards help."),("Catwalk","minecraft:oak_fence","sneak .15,safe 2","One foot, then the other."),("Skyline","minecraft:white_banner","speed .04,safe 3,fall -.2","You can see your house from here.")]}),
+"farmer":dict(title="Farmer",color="#8bc34a",bgf="minecraft:textures/block/coarse_dirt.png",icon="minecraft:wheat",
+ desc="Up before the sun, and still behind. Levels from harvesting ripe crops, breeding animals, fishing and discovering plants. A mixed farm pays better than one endless field.",
+ root=("First Furrow","minecraft:wooden_hoe","shovel .1","Crooked. It'll grow anyway."),
+ perks=[("Green Thumb","minecraft:bone_meal","crop_growth","Crops, saplings and other plants within 5 blocks of you grow nearly three times as fast","They lean towards you."),
+  ("Bumper Crop","minecraft:hay_block","bumper_crop","20% chance that a ripe crop gives its produce twice","Tell nobody. They'll want some."),
+  ("Twins","minecraft:egg","twins","25% chance of a second baby when you breed animals","Oh. Another one."),
+  ("Good Start","minecraft:wheat_seeds","good_start","What you sow comes up a third grown","Talk to them. It works.")],
+ cap=(0,"harvest_moon","At night your plants gain half as much growth again"),
+ b={"Soil":[("Dirty Fingernails","minecraft:dirt","shovel .1","They don't come clean. You stopped trying."),("Soft Step","minecraft:leather_boots","speed .02,@soft_step","Between the rows, not on them."),("Worm Count","minecraft:rooted_dirt","luck .25","Eleven to a spadeful. Good."),("Black Earth","minecraft:podzol","reach .5,@crop_growth:2","You could eat it."),("The Heap","minecraft:composter","shovel .1,@thrift","Nothing is rubbish."),("Harvest Moon","minecraft:clock","luck .5,regen .1","Bright enough to cut by.")],
+  "Harvest":[("Sharp Hoe","minecraft:iron_hoe","reach .5","Ten minutes with a stone saves an hour."),("Row by Row","minecraft:wheat","umax 8","Don't look at the whole field."),("Long Day","minecraft:bread","uexh -2","It ends when it's done."),("Seed for Next Year","minecraft:beetroot_seeds","umax 8,@auto_replant","The first handful goes back."),("Threshing Floor","minecraft:hay_block","ucd -5,brk .05","Chaff in your hair until spring."),("Everything Grows","minecraft:golden_carrot","fortune 1,@crop_growth:3","Even the fence posts have leaves.")],
+  "Pasture":[("Come On, Girl","minecraft:lead","sprint .03","She heard you. She's thinking about it."),("Good Shears","minecraft:shears","aspd .04","Belly first, then the back."),("Warm Straw","minecraft:brown_wool","regen .05,@rancher","They grow when they sleep."),("Saddle Sores","minecraft:saddle","mount .1","Yours, not the horse's."),("Good Dog","minecraft:bone","tamed .15","Yes you are."),("Head of the Herd","minecraft:bell","mount .15,tamed .15,speed .03","They follow you home now.")],
+  "Table":[("Second Helping","minecraft:bowl","eat .15","There's more in the pot."),("Root Cellar","minecraft:potato","heal .05","Cool, dark, smells of apples."),("Old Recipe","minecraft:rabbit_stew","regen .1","Nobody wrote down the last step."),("Up Before Dawn","minecraft:torch","speed .02,xp .05","The cows don't know it's Sunday."),("Market Day","minecraft:emerald","luck .5","Best ones on top."),("Full Table","minecraft:cake","eat .2,regen .15,heal .1","Sit down. You've earned it.")]}),
 "blood":dict(title="Blood Magic",color="#c62828",bgf="minecraft:textures/block/red_nether_bricks.png",icon=NV+"blood_orb_weak",
  desc="It has to come from somewhere. Levels from NeoVitae crafting, bleeding, healing and killing.",
  root=("Pricked Finger",NV+"throwing_dagger","hp 1","A small deposit."),
@@ -161,20 +173,24 @@ def item(i,ctx):
     return i
 tot=collections.Counter()
 def skill(tree,t,branch,row,cost,frame,ctx):
-    name,ic,bon,line=row; ex=[];rw=[]
+    name,ic,bon,line=row; ex=[];rw=[]; given=[]
     for b in bon.split(","):
+        if b[0]=="@":  # a perk on an ordinary skill, @perk or @perk:level
+            pk,_,lv=b[1:].partition(":"); given.append((PERK_TEXT[b[1:]],perk_reward(pk,int(lv or 1)))); continue
         k,v=b.split(); v=float(v); v=int(v) if v==int(v) else v; aid,op,(kind,label)=A[k]; tot[aid]+=v
         if aid not in ATTR: bad.append(f"{ctx}: no attribute {aid}")
         shown=(f"{v*100:+g}%" if kind=="%" else f"{v:+g}"); assert v>0 or k in GOOD_NEG,ctx
         ex.append(f"{shown} {label}"); rw.append({"type":"puffish_skills:attribute","data":{"attribute":aid,"value":v,"operation":op}})
     icon=item(ic,ctx); icons.append((ctx,name,icon)) if "@" in ic else None
     big=frame!="task"
-    return {"title":{"text":name,"color":t["color"] if big else "white","bold":big},"description":["",{"text":"\n".join(ex),"color":"green"}],
-     "icon":{"type":"item","data":{"item":icon}},"frame":{"type":"advancement","data":{"frame":frame}},"size":1.25 if frame=="challenge" else 1.1 if big else 1.0,"cost":cost,"rewards":rw,
+    return {"title":{"text":name,"color":t["color"] if big else "white","bold":big},"description":["",*[{"text":"\u2726 "+x+("\n" if ex else ""),"color":"light_purple"} for x,_ in given],{"text":"\n".join(ex),"color":"green"}],
+     "icon":{"type":"item","data":{"item":icon}},"frame":{"type":"advancement","data":{"frame":frame}},"size":1.25 if frame=="challenge" else 1.1 if big else 1.0,"cost":cost,"rewards":rw+[x for _,x in given],
      "extra_description":["",{"text":line+"\n","color":"dark_gray","italic":True},{"text":f"{t['title']} \u2022 {branch} \u2022 Cost {cost}","color":"dark_aqua"}]}
 icons=[]
 PERKS=[]
-def perk_reward(k): PERKS.append(k); return {"type":"kskills_perks:perk","data":{"perk":k,"level":1}}
+def perk_reward(k,level=1): PERKS.append(k); return {"type":"kskills_perks:perk","data":{"perk":k,"level":level}}
+PERK_TEXT={"soft_step":"Nobody tramples farmland near you, and it stays wet within 7 blocks","crop_growth:2":"Green Thumb reaches 7 blocks and works about twice as well","crop_growth:3":"Green Thumb reaches 9 blocks and works about four times as well as at first",
+ "thrift":"35% chance to get bone meal back","auto_replant":"Ripe crops you break replant themselves","rancher":"Baby animals within 8 blocks grow up three times as fast"}
 def perk(n,t,row,cost):
     name,ic,k,text,line=row; icon=item(ic,n+"/"+k); icons.append((n+"/"+k,name,icon)) if "@" in ic else None
     return {"title":{"text":name,"color":t["color"],"bold":True},"description":["",{"text":"\u2726 "+text,"color":"light_purple"}],"icon":{"type":"item","data":{"item":icon}},"frame":{"type":"advancement","data":{"frame":"goal"}},"size":1.2,"cost":cost,"rewards":[perk_reward(k)],
@@ -222,6 +238,7 @@ XP={"melee":[dealt(.4,a="minecraft:player_attack",b="minecraft:spear",c="minecra
 "ranged":[dealt(.5,p="#minecraft:is_projectile"),stat("target_hit",.5)],
 "engineer":[craft("engineer",1),mine(ore=("#c:ores",1.5)),src("smelt_item",{"ing":test("get_smelted_item_stack","get_item",item="#c:ingots")},"0.1 + 0.3 * ing"),act("advancement","40",prefix="create:"),act("advancement","40",prefix="blightworks:"),act("block_placed","n",prefix="create:",cap=30)],
 "builder":[act("block_placed","n * 0.5",cap=60)],
+"farmer":[act("crop_harvested","n * 0.6",cap=60),act("animal_bred","n * 5",cap=40),stat("fish_caught",2),act("plant_discovered","15"),act("advancement","25",prefix="minecraft:husbandry/"),act("advancement","25",prefix="cultivar:")],
 "blood":[craft("blood",1.5),src("heal",{"amt":op("get_heal_amount")},"min(amt, 6) * 0.2"),TAKE(.4),KILL(.4),
   act("self_sacrifice","n / 200",cap=30),act("mob_sacrifice","min(n, 200) / 20",cap=30),act("altar_craft","2 + 4 * n",cap=80),act("ritual_activated","min(100, 25 + n / 1000)",cap=100),
   act("imperfect_ritual","5",cap=10),act("array_craft","8",cap=60),act("sigil_used","n / 100",cap=15),act("forge_craft","3",cap=30),act("tabula_craft","2",cap=20),

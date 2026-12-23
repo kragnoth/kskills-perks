@@ -60,8 +60,7 @@ public final class IndustryTicker {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isSpectator()) continue;
             if (t % 40 == 0) {
-                int crop = PerkManager.level(p, Perk.CROP_GROWTH);
-                if (crop > 0) growCrops(p, crop);
+                growAround(p);
                 if (PerkManager.has(p, Perk.RANCHER)) ranch(p);
                 int hearth = PerkManager.level(p, Perk.HEARTH);
                 if (hearth > 0) hearth(p, hearth);
@@ -77,10 +76,17 @@ public final class IndustryTicker {
     }
 
     // ------------------------------------------------------------------ crops
+    public static void growAround(ServerPlayer p) {
+        int crop = PerkManager.level(p, Perk.CROP_GROWTH);
+        if (crop > 0) growCrops(p, crop);
+        if (PerkManager.has(p, Perk.SOFT_STEP)) FarmPerks.water(p);
+    }
+
     private static void growCrops(ServerPlayer p, int level) {
         ServerLevel world = p.level();
         int r = PerksConfig.intAt(PerksConfig.CROP_RADIUS.get(), level);
         double chance = PerksConfig.doubleAt(PerksConfig.CROP_CHANCE.get(), level);
+        if (world.isDarkOutside() && PerkManager.has(p, Perk.HARVEST_MOON)) chance *= PerksConfig.HARVEST_MOON_FACTOR.get();
         BlockPos base = p.blockPosition();
         var cursor = new BlockPos.MutableBlockPos();
         var rnd = world.getRandom();

@@ -13,6 +13,12 @@ public final class PerksConfig {
 
     public static final ModConfigSpec SPEC;
 
+    // 2.1.0
+    public static final Val<Double> BUMPER_CHANCE;
+    public static final Val<Double> TWINS_CHANCE;
+    public static final Val<Double> GOOD_START_SHARE;
+    public static final Val<Double> THRIFT_CHANCE;
+    public static final Val<Double> HARVEST_MOON_FACTOR;
     // 2.0.0
     public static final Val<Double> SHOCKWAVE_FALL;
     public static final Val<Double> SHOCKWAVE_RADIUS;
@@ -212,6 +218,14 @@ public final class PerksConfig {
         HEATPROOF_REDUCTION = new Val<>(b.defineInRange("heatproof_reduction", 0.5, 0.0, 1.0));
         TUNE_UP_POINTS = new Val<>(b.comment("Durability repaired every 10 seconds near a turning Create machine").defineInRange("tune_up_points", 2, 0, 1000));
         SAFETY_BLAST_REDUCTION = new Val<>(b.comment("Explosion damage Safety Rated takes off").defineInRange("safety_blast_reduction", 0.5, 0.0, 1.0));
+        b.pop();
+
+        b.push("farmer");
+        BUMPER_CHANCE = new Val<>(b.comment("Chance that a ripe crop gives its produce twice").defineInRange("bumper_chance", 0.2, 0.0, 1.0));
+        TWINS_CHANCE = new Val<>(b.defineInRange("twins_chance", 0.25, 0.0, 1.0));
+        GOOD_START_SHARE = new Val<>(b.comment("How far grown a crop starts when sown, as a share of ripe").defineInRange("good_start_share", 0.33, 0.0, 0.9));
+        THRIFT_CHANCE = new Val<>(b.comment("Chance to get bone meal back").defineInRange("thrift_chance", 0.35, 0.0, 1.0));
+        HARVEST_MOON_FACTOR = new Val<>(b.comment("Crop growth at night, times the normal extra growth").defineInRange("harvest_moon_factor", 1.5, 1.0, 10.0));
         b.pop();
 
         b.push("builder");

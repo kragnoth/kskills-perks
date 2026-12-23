@@ -4,7 +4,7 @@ Perks and experience sources for Pufferfish's Skills 0.19+ skill trees. This bra
 catch-all for any 26.1.2 pack, with nothing in it that belongs to one pack. The 1.21.1 version for Gearwright's Hollow is on
 `main`. MIT.
 
-Only Pufferfish's Skills is required. Create, NeoVitae, Thaumaturge and Ponder are optional: what needs a missing mod does
+Only Pufferfish's Skills is required. Create, NeoVitae, Thaumaturge, Cog & Cultivar, Right Click Harvest and Ponder are optional: what needs a missing mod does
 nothing, and tree files that mention it still load.
 
 ## Rewards
@@ -17,7 +17,7 @@ nothing, and tree files that mention it still load.
 Both accept `"while_tags"` and `"unless_tags"` (a string or a list): the reward only works while the player carries every
 while-tag and none of the unless-tags (`/tag`, quests, KubeJS). Re-checked once a second.
 
-### Perks new in 2.0.0
+### Perks new in 2.0.0 and 2.1.0
 Numbers are the defaults; change them in `kskills_perks-common.toml`.
 
 | Theme | Perks |
@@ -26,6 +26,7 @@ Numbers are the defaults; change them in `kskills_perks-common.toml`.
 | Ranged | `pin` Slowness II · `high_ground` +25% from 4 blocks above · `stillness` +35% after standing still for 2s · `recover` 35% to get the arrow back · `threefold` every third hit in a row +75% |
 | Engineer | `chute` mined drops go to the inventory · `machine_hum` Haste near a turning Create machine · `deep_shift` +25% mining speed below y 0 · `heatproof` half fire damage · `tune_up` held tools repair near a turning machine · `safety_rated` Create's machines can't hurt you, half explosion damage |
 | Builder | `spare_parts` 10% to get the block back (tag `kskills_perks:spare_parts`) · `rhythm` Speed and Haste every 10 blocks · `sure_hands` 75% less fall damage holding a block · `site_lamp` Night Vision holding a light · `rigging` sneak in mid-air to fall slowly |
+| Farmer (2.1.0) | `crop_growth` 1-3 plants near you get extra growth ticks (radius 5/7/9; about 3x, 4x and 8x normal) · `harvest_moon` half as much extra growth again at night · `good_start` what you sow starts a third grown · `bumper_crop` 20% for a ripe crop's produce twice · `soft_step` no trampling near you, farmland within 7 blocks stays wet · `thrift` 35% to get bone meal back · `twins` 25% for a second baby · `rancher` babies grow three times as fast · `auto_replant` |
 | Blood | `open_vein` damage taken adds EV to the Anima · `gleaner` kills fill a Spiritus gem · `debt` +25% below 40% health · `toll` +30% at full health for half a heart · `second_heart` Regeneration II below 30%, once a minute |
 | Thaumaturgy | `scrubber` cleans flux · `grounding` half magic damage · `clear_head` shakes off three warp effects · `wellspring` kills give vis to the aura · `leyborn` Regeneration and Speed in a strong aura |
 
@@ -48,7 +49,8 @@ double jump, wall cling).
 
 | Mod | Activities |
 |---|---|
-| any | `advancement` (with `id_prefix` one mod's advancements, e.g. `create:`), `block_placed` |
+| any | `advancement` (with `id_prefix` one mod's advancements, e.g. `create:`), `block_placed`, `crop_harvested` (ripe crops only, broken or right-clicked), `animal_bred`. The last two give an amount of 1 that falls towards 0.2 the more of the same kind the player did lately |
+| Cog & Cultivar | `plant_discovered`; its crops count for `crop_harvested` by species, and for the farmer perks |
 | Thaumaturge | `research_stage`, `research_completed`, `theory_learned`, `aspect_discovered`, `item_scanned`, `entity_scanned`, `other_scanned`, `crucible_craft`, `infusion_craft`, `arcane_craft`, `spell_cast`, `taint_kill`, `rift_collapsed`, `warp_gained`, `golem_built` |
 | NeoVitae | `self_sacrifice`, `mob_sacrifice`, `altar_craft`, `ritual_activated`, `imperfect_ritual`, `array_craft`, `sigil_used`, `forge_craft`, `tabula_craft`, `spiritus_gained`, `sentient_armour_level`, `dungeon_room` |
 
@@ -67,5 +69,5 @@ scenes. Code in `client/ponder/`; schematics from `tools/gen_ponder_schematics.p
 Java 25. Copy the jars named in `libs/README.txt` into `libs/`, then `./gradlew build`.
 
 Server tests: `./gradlew runPackGameTestServer` runs `devtest/PerkTests` in the pack copied to `run/pack` (its mods, config and
-kubejs, without this mod and without JourneyMap, which crashes on test servers); `-Ppack=small` uses `run/small`. They need the six `kskills` trees, which `tools/gen_trees.py` writes for a pack. Not in the jar.
+kubejs, without this mod and without JourneyMap, which crashes on test servers); `-Ppack=small` uses `run/small`. They need the seven `kskills` trees, which `tools/gen_trees.py` writes for a pack. Not in the jar.
 `tools/client_shots.sh` boots a hidden client and photographs the trees.

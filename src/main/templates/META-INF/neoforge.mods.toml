@@ -69,3 +69,14 @@ type="optional"
 versionRange="[1.0,)"
 ordering="AFTER"
 side="BOTH"
+
+[[mixins]]
+config="${mod_id}.rightclickharvest.mixins.json"
+requiredMods=["rightclickharvest"]
+
+[[dependencies.${mod_id}]]
+modId="cultivar"
+type="optional"
+versionRange="[0.2.26,)"
+ordering="AFTER"
+side="BOTH"

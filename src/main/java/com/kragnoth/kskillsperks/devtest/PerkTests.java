@@ -72,7 +72,7 @@ import java.util.function.Consumer;
 public final class PerkTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, KSkillsPerks.MOD_ID);
     private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
-    private static final List<String> TREES = List.of("melee", "ranged", "engineer", "builder", "blood", "thaumaturgy");
+    private static final List<String> TREES = List.of("melee", "ranged", "engineer", "builder", "farmer", "blood", "thaumaturgy");
 
     public static void init(IEventBus modBus) {
         TESTS.put("trees_load", PerkTests::treesLoad);
@@ -81,6 +81,9 @@ public final class PerkTests {
         TESTS.put("ranged_perks", PerkTests::rangedPerks);
         TESTS.put("engineer_perks", PerkTests::engineerPerks);
         TESTS.put("builder_perks", PerkTests::builderPerks);
+        TESTS.put("farmer_perks", PerkTests::farmerPerks);
+        TESTS.put("farmer_experience", PerkTests::farmerExperience);
+        TESTS.put("farmer_cultivar", PerkTests::farmerCultivar);
         TESTS.put("blood_perks", PerkTests::bloodPerks);
         TESTS.put("thaumaturgy_perks", PerkTests::thaumaturgyPerks);
         TESTS.put("hooks_apply", PerkTests::hooksApply);
@@ -144,7 +147,7 @@ public final class PerkTests {
     private static ServerPlayer learn(GameTestHelper h, ServerPlayer p, Perk perk) {
         for (String t : TREES) {
             for (var skill : tree(t).streamSkills().toList()) {
-                if (!skill.getId().endsWith("_5") && !skill.getId().startsWith("special_")) continue;
+                if (!t.equals("farmer") && !skill.getId().endsWith("_5") && !skill.getId().startsWith("special_")) continue;
                 boolean before = PerkManager.has(p, perk);
                 skill.unlock(p);
                 if (!before && PerkManager.has(p, perk)) {
@@ -414,6 +417,218 @@ public final class PerkTests {
         ticks(r, 1);
         yes(h, "rigging", r.hasEffect(MobEffects.SLOW_FALLING));
         done(h);
+    }
+
+    /** A field of 25 wet farmland blocks around the middle, bare. Returns the crop positions. */
+    private static List<BlockPos> field(GameTestHelper h) {
+        List<BlockPos> spots = new ArrayList<>();
+        for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) {
+            BlockPos at = h.absolutePos(new BlockPos(x, 2, z));
+            h.getLevel().setBlockAndUpdate(at.below(), Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmlandBlock.MOISTURE, 7));
+            h.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            spots.add(at);
+        }
+        return spots;
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState wheat(int age) {
+        return ((net.minecraft.world.level.block.CropBlock) Blocks.WHEAT).getStateForAge(age);
+    }
+
+    private static int lying(GameTestHelper h, net.minecraft.world.item.Item item) {
+        var box = new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(2, 2, 2))).inflate(5);
+        var found = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box);
+        int n = found.stream().filter(e -> e.getItem().is(item)).mapToInt(e -> e.getItem().getCount()).sum();
+        found.forEach(net.minecraft.world.entity.Entity::discard);
+        return n;
+    }
+
+    private static void nextTick() {
+        com.kragnoth.kskillsperks.perk.FarmPerks.onServerTick(null);
+        com.kragnoth.kskillsperks.perk.GatherEvents.onServerTick(null);
+    }
+
+    private static void farmerPerks(GameTestHelper h) {
+        var level = h.getLevel();
+        var spots = field(h);
+        // growth: what one pass a pass gives, over many passes of the real ticker
+        int[] grown = new int[3];
+        for (int run = 0; run < 3; run++) {
+            ServerPlayer p = player(h);
+            if (run > 0) PerkManager.set(p, Perk.CROP_GROWTH, "test", run == 1 ? 1 : 3, false);
+            for (int pass = 0; pass < 120; pass++) {
+                spots.forEach(at -> { if (!level.getBlockState(at).is(Blocks.WHEAT) || !level.getBlockState(at).equals(wheat(0))) level.setBlock(at, wheat(0), 2); });
+                com.kragnoth.kskillsperks.perk.IndustryTicker.growAround(p);
+                for (BlockPos at : spots) if (!level.getBlockState(at).equals(wheat(0))) grown[run]++;
+            }
+            level.getServer().getPlayerList().remove(p);
+        }
+        yes(h, "crop growth none/I/III: " + Arrays.toString(grown), grown[0] == 0 && grown[1] > 0 && grown[2] > grown[1] * 2);
+
+        // sowing, by hand
+        ServerPlayer p = learn(h, player(h), Perk.GOOD_START);
+        BlockPos sown = spots.get(0);
+        spots.forEach(at -> level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 5));
+        p.getMainHandItem().useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(sown.below()), Direction.UP, sown.below(), false)));
+        nextTick();
+        yes(h, "good start: " + level.getBlockState(sown), level.getBlockState(sown).equals(wheat(2)));
+
+        // bone meal
+        p = learn(h, player(h), Perk.THRIFT);
+        int used = 0;
+        for (int i = 0; i < 200; i++) {
+            level.setBlock(sown, wheat(0), 2);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE_MEAL, 2));
+            p.getMainHandItem().useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(sown), Direction.UP, sown, false)));
+            nextTick();
+            used += 2 - p.getInventory().countItem(Items.BONE_MEAL);
+            p.getInventory().clearContent();
+        }
+        yes(h, "thrift: " + used + " of 200 bone meal used, about 130 wanted", used > 100 && used < 160);
+
+        // the field
+        p = learn(h, player(h), Perk.SOFT_STEP);
+        BlockPos soil = sown.below();
+        level.setBlock(soil, Blocks.FARMLAND.defaultBlockState(), 2);
+        com.kragnoth.kskillsperks.perk.IndustryTicker.growAround(p);
+        yes(h, "soft step waters", level.getBlockState(soil).getValue(net.minecraft.world.level.block.FarmlandBlock.MOISTURE) == 7);
+        Mob heavy = cow(h, p, 0, 0);
+        yes(h, "soft step stops trampling", !net.neoforged.neoforge.common.CommonHooks.onFarmlandTrample(level, soil, Blocks.DIRT.defaultBlockState(), 10, heavy));
+        PerkManager.set(p, Perk.SOFT_STEP, "x", 0, false);
+        tree("farmer").resetSkills(p);
+        yes(h, "and is trampled without it", net.neoforged.neoforge.common.CommonHooks.onFarmlandTrample(level, soil, Blocks.DIRT.defaultBlockState(), 10, heavy));
+        heavy.discard();
+
+        // twins, through the animals' own breeding
+        p = learn(h, player(h), Perk.TWINS);
+        int before = xp(p, "farmer"), born = 0;
+        for (int i = 0; i < 100; i++) {
+            var a = (net.minecraft.world.entity.animal.Animal) cow(h, p, 0, 0);
+            var b = (net.minecraft.world.entity.animal.Animal) cow(h, p, 0, 0);
+            a.setInLove(p);
+            b.setInLove(p);
+            a.spawnChildFromBreeding(level, b);
+            var herd = level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, p.getBoundingBox().inflate(4));
+            born += (int) herd.stream().filter(LivingEntity::isBaby).count();
+            herd.forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        yes(h, "twins: " + born + " born from 100 pairs, about 125 wanted", born > 108 && born < 145);
+        near(h, "breeding stops paying at 40 a minute, and the first pair is an advancement", xp(p, "farmer") - before, 40 + 25);
+        lying(h, Items.WHEAT);
+        done(h);
+    }
+
+    private static void farmerExperience(GameTestHelper h) {
+        var level = h.getLevel();
+        var spots = field(h);
+        ServerPlayer p = player(h);
+        BlockPos at = spots.get(12);
+        int was = xp(p, "farmer");
+        for (int i = 0; i < 10; i++) {
+            level.setBlock(at, wheat(6), 2);
+            p.gameMode.destroyBlock(at);
+        }
+        near(h, "unripe wheat pays nothing", xp(p, "farmer") - was, 0);
+        for (int i = 0; i < 10; i++) {
+            level.setBlock(at, wheat(7), 2);
+            p.gameMode.destroyBlock(at);
+        }
+        int broken = xp(p, "farmer") - was;
+        yes(h, "10 ripe wheat broken pay " + broken + ", 5 or 6 wanted", broken == 5 || broken == 6);
+
+        // harvested in place, through the pack's right click mod
+        was = xp(p, "farmer");
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        for (int i = 0; i < 10; i++) {
+            level.setBlock(at, wheat(7), 2);
+            p.gameMode.useItemOn(p, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        }
+        yes(h, "right click replants: " + level.getBlockState(at), level.getBlockState(at).equals(wheat(0)));
+        int clicked = xp(p, "farmer") - was;
+        yes(h, "10 ripe wheat right-clicked pay " + clicked + ", 4 to 6 wanted", clicked >= 4 && clicked <= 6);
+
+        // a mixed field pays more than one crop: 200 of one kind against 40 each of five
+        ServerPlayer one = player(h), five = player(h);
+        double[] sum = {com.kragnoth.kskillsperks.perk.FarmPerks.worth(one, 200, 1), com.kragnoth.kskillsperks.perk.FarmPerks.worth(five, 200, 5)};
+        yes(h, "200 harvests of one crop are worth " + sum[0] + ", of five crops " + sum[1], sum[1] > sum[0] * 1.5);
+        lying(h, Items.WHEAT);
+
+        // melon: on its stem, and put down by hand
+        ServerPlayer q = player(h);
+        was = xp(q, "farmer");
+        for (int i = 0; i < 5; i++) {
+            level.setBlock(at, Blocks.MELON.defaultBlockState(), 2);
+            q.gameMode.destroyBlock(at);
+        }
+        near(h, "loose melons pay nothing", xp(q, "farmer") - was, 0);
+        for (int i = 0; i < 5; i++) {
+            level.setBlock(at, Blocks.MELON.defaultBlockState(), 2);
+            level.setBlock(at.north(), Blocks.ATTACHED_MELON_STEM.defaultBlockState().setValue(net.minecraft.world.level.block.AttachedStemBlock.FACING, Direction.SOUTH), 2);
+            q.gameMode.destroyBlock(at);
+        }
+        near(h, "melons on the stem pay (5 x 0.6, falling a little)", xp(q, "farmer") - was, 2);
+
+        // bumper crop, both ways of harvesting
+        ServerPlayer lucky = learn(h, player(h), Perk.BUMPER_CROP);
+        nextTick();
+        lying(h, Items.WHEAT);
+        for (int way = 0; way < 2; way++) {
+            int got = 0;
+            for (int i = 0; i < 400; i++) {
+                level.setBlock(at, wheat(7), 2);
+                if (way == 0) lucky.gameMode.destroyBlock(at);
+                else lucky.gameMode.useItemOn(lucky, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+                got += lying(h, Items.WHEAT);
+            }
+            yes(h, "bumper crop, " + (way == 0 ? "broken" : "right-clicked") + ": " + got + " wheat from 400, about 480 wanted", got > 440 && got < 525);
+        }
+        done(h);
+    }
+
+    /** Cog & Cultivar's crops: sowing, harvesting by hand and breaking. Skipped in packs without it. */
+    private static void farmerCultivar(GameTestHelper h) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("cultivar")) {
+            done(h);
+            return;
+        }
+        CultivarFarm.run(h, field(h), learn(h, player(h), Perk.GOOD_START));
+        done(h);
+    }
+
+    private static final class CultivarFarm {
+        static void run(GameTestHelper h, List<BlockPos> spots, ServerPlayer p) {
+            var level = h.getLevel();
+            BlockPos at = spots.get(12);
+            var plants = level.registryAccess().lookupOrThrow(com.kragnoth.cultivar.api.CultivarRegistries.PLANT);
+            var wheat = plants.getOrThrow(ResourceKey.create(com.kragnoth.cultivar.api.CultivarRegistries.PLANT, Identifier.parse("minecraft:wheat")));
+            var seed = com.kragnoth.cultivar.content.crop.CultivarSeedItem.of(com.kragnoth.cultivar.api.genetics.Genome.base(wheat));
+            com.kragnoth.cultivar.content.field.FieldPlanting.tryPlant(level, at.below(), seed, p);
+            var crop = (com.kragnoth.cultivar.content.field.FieldCropBlockEntity) level.getBlockEntity(at);
+            yes(h, "cultivar wheat starts at stage " + crop.stage() + " of " + wheat.value().matureStage(), crop.stage() > 0 && !crop.isMature());
+            int was = xp(p, "farmer");
+            for (int i = 0; i < 10; i++) {
+                crop.plant().setStage(wheat.value().matureStage());
+                p.gameMode.useItemOn(p, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+            }
+            int paid = xp(p, "farmer") - was;
+            yes(h, "10 cultivar harvests pay " + paid + ", 5 or 6 wanted", (paid == 5 || paid == 6) && !crop.isMature());
+            was = xp(p, "farmer");
+            for (int i = 0; i < 3; i++) {
+                level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+                com.kragnoth.cultivar.content.field.FieldPlanting.tryPlant(level, at.below(),
+                        com.kragnoth.cultivar.content.crop.CultivarSeedItem.of(com.kragnoth.cultivar.api.genetics.Genome.base(wheat)), p);
+                ((com.kragnoth.cultivar.content.field.FieldCropBlockEntity) level.getBlockEntity(at)).plant().setStage(wheat.value().matureStage());
+                p.gameMode.destroyBlock(at);
+            }
+            yes(h, "3 broken cultivar crops pay " + (xp(p, "farmer") - was), xp(p, "farmer") > was);
+            was = xp(p, "farmer");
+            var unknown = plants.listElements().map(net.minecraft.core.Holder.Reference::key).filter(k -> !com.kragnoth.cultivar.content.ledger.Knowledge.knows(p, k)).findFirst().orElseThrow();
+            com.kragnoth.cultivar.content.ledger.Knowledge.learn(p, List.of(unknown));
+            int first = xp(p, "farmer") - was;
+            com.kragnoth.cultivar.content.ledger.Knowledge.learn(p, List.of(unknown));
+            yes(h, "discovery pays once: " + first, first >= 15 && xp(p, "farmer") - was == first);
+        }
     }
 
     private static void bloodPerks(GameTestHelper h) {

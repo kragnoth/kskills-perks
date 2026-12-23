@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+- Farmer perks: `bumper_crop`, `twins`, `good_start`, `thrift`, `soft_step`, `harvest_moon`; and a farmer tree in
+  `tools/gen_trees.py` that also uses `crop_growth`, `rancher` and `auto_replant`.
+- Activities `crop_harvested`, `animal_bred` and `plant_discovered`. Repeating one crop or animal pays less and less.
+- Works with Cog & Cultivar 0.2.26 (its crops, seeds and discoveries) and Right Click Harvest.
+
 ## 2.0.0 (26.1.2)
 - Ported to Minecraft 26.1.2 / NeoForge 26.1.2.130 / Java 25. Now a catch-all for 26.1.2 packs.
 - Removed what belonged to one pack: the Hollow, corruption visions, Nether biome swaps. Also removed Create flux: its list was

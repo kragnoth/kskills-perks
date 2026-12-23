@@ -37,6 +37,7 @@ public class KSkillsPerks {
         com.kragnoth.kskillsperks.perk.ConditionalAttributeReward.register();
         com.kragnoth.kskillsperks.xp.ActivitySource.register();
         if (ModList.get().isLoaded("thaumaturge")) ThaumaturgeActivities.register(NeoForge.EVENT_BUS);
+        if (ModList.get().isLoaded("cultivar")) com.kragnoth.kskillsperks.compat.CultivarActivities.register(NeoForge.EVENT_BUS);
         if (ModList.get().isLoaded("neovitae")) NeoVitaeActivities.register(NeoForge.EVENT_BUS);
         if (Boolean.getBoolean("kskills.playtest")) {
             try { // dev only, not in the jar
