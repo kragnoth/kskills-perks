@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -30,7 +30,7 @@ import net.puffish.skillsmod.api.util.Result;
  * Without tags it behaves like Pufferfish's own attribute reward.
  */
 public final class ConditionalAttributeReward implements Reward {
-    public static final ResourceLocation ID = KSkillsPerks.id("attribute");
+    public static final Identifier ID = KSkillsPerks.id("attribute");
     private static final AtomicInteger NEXT = new AtomicInteger();
     /** player -> rewards currently unlocked for them */
     private static final Map<UUID, Set<ConditionalAttributeReward>> UNLOCKED = new ConcurrentHashMap<>();
@@ -56,8 +56,8 @@ public final class ConditionalAttributeReward implements Reward {
     private static Result<ConditionalAttributeReward, Problem> parse(JsonObject root) {
         var id = root.getString("attribute").getSuccess();
         if (id.isEmpty()) return Result.failure(Problem.message("kskills_perks:attribute needs an \"attribute\""));
-        var rl = ResourceLocation.tryParse(id.get());
-        var holder = rl == null ? null : BuiltInRegistries.ATTRIBUTE.getHolder(rl).orElse(null);
+        var rl = Identifier.tryParse(id.get());
+        var holder = rl == null ? null : BuiltInRegistries.ATTRIBUTE.get(rl).orElse(null);
         if (holder == null) return Result.failure(Problem.message("Unknown attribute \"" + id.get() + "\""));
         var value = root.getDouble("value").getSuccess();
         if (value.isEmpty()) return Result.failure(Problem.message("kskills_perks:attribute needs a numeric \"value\""));

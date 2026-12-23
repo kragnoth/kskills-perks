@@ -49,7 +49,7 @@ public final class PerkManager {
         return level(player, perk) > 0;
     }
 
-    static void set(ServerPlayer player, Perk perk, Object source, int level, boolean notify) {
+    public static void set(ServerPlayer player, Perk perk, Object source, int level, boolean notify) {
         set(player, perk, source, level, null, notify);
     }
 

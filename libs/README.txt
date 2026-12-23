@@ -1,1 +1,2 @@
-Put puffish_skills-0.19.2-1.21-neoforge.jar here (from the pack's mods folder) before building.
+Not redistributed. Copy these 26.1.2 jars here from a pack before building:
+puffish_skills, create, catnip, ponder, thaumaturge, neovitae, geckolib (only for the tests)

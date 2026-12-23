@@ -57,9 +57,9 @@ public final class GatherEvents {
             if (!silkTouched) {
                 for (ItemEntity drop : event.getDrops()) {
                     ItemStack stack = drop.getItem();
-                    var recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(stack), level);
+                    var recipe = level.recipeAccess().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(stack), level);
                     if (recipe.isPresent()) {
-                        ItemStack result = recipe.get().value().getResultItem(level.registryAccess());
+                        ItemStack result = recipe.get().value().assemble(new SingleRecipeInput(stack));
                         if (!result.isEmpty()) {
                             drop.setItem(result.copyWithCount(Math.min(result.getMaxStackSize(), result.getCount() * stack.getCount())));
                         }
@@ -83,7 +83,7 @@ public final class GatherEvents {
 
         // Auto-Replant: mature crops replant themselves from their own drops.
         if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state) && PerkManager.has(player, Perk.AUTO_REPLANT)) {
-            Item seed = crop.getCloneItemStack(level, pos, state).getItem();
+            Item seed = state.getCloneItemStack(level, pos, false).getItem();
             for (ItemEntity drop : event.getDrops()) {
                 ItemStack stack = drop.getItem();
                 if (stack.is(seed) && !stack.isEmpty()) {

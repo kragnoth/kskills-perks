@@ -1,49 +1,37 @@
 package com.kragnoth.kskillsperks.compat;
 
-import com.kragnoth.kskillsperks.KSkillsPerks;
+import com.breakinblocks.neovitae.api.NeoVitaeAPI;
+import com.breakinblocks.neovitae.api.soul.AnimaTicket;
+import com.breakinblocks.neovitae.common.datacomponent.SpiritusType;
+import com.breakinblocks.neovitae.spiritus.PlayerSpiritusHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 
-import java.lang.reflect.Method;
-
-/**
- * Optional NeoVitae support without a compile dependency. Mirrors what NeoVitae's own Blood Siphon does:
- * NeoVitaeAPI.getInstance().getAnima(uuid).add(AnimaTicket.create(amount), Integer.MAX_VALUE)
- */
+/** NeoVitae, when it is installed. */
 public final class NeoVitaeCompat {
     private NeoVitaeCompat() { }
 
-    private static boolean resolved = false;
-    private static Method getInstance, getAnima, add, createTicket;
+    private static final boolean LOADED = ModList.get().isLoaded("neovitae");
 
-    private static boolean resolve() {
-        if (resolved) return getInstance != null;
-        resolved = true;
-        if (!ModList.get().isLoaded("neovitae")) return false;
-        try {
-            Class<?> api = Class.forName("com.breakinblocks.neovitae.api.NeoVitaeAPI");
-            Class<?> ticket = Class.forName("com.breakinblocks.neovitae.api.soul.AnimaTicket");
-            getInstance = api.getMethod("getInstance");
-            Object inst = getInstance.invoke(null);
-            getAnima = inst.getClass().getMethod("getAnima", java.util.UUID.class);
-            createTicket = ticket.getMethod("create", int.class);
-            Class<?> anima = Class.forName("com.breakinblocks.neovitae.api.soul.IAnima");
-            add = anima.getMethod("add", ticket, int.class);
-            return true;
-        } catch (Throwable t) {
-            KSkillsPerks.LOGGER.warn("NeoVitae found but its API didn't match; Soul Siphon LP disabled", t);
-            getInstance = null;
-            return false;
-        }
+    /** Adds EV to the player's Anima (soul network), up to cap. */
+    public static void addEV(ServerPlayer player, int amount, int cap) {
+        if (LOADED && amount > 0) Impl.addEV(player, amount, cap);
     }
 
-    public static void addLP(ServerPlayer player, int amount) {
-        if (amount <= 0 || !resolve()) return;
-        try {
-            Object anima = getAnima.invoke(getInstance.invoke(null), player.getUUID());
-            if (anima != null) add.invoke(anima, createTicket.invoke(null, amount), Integer.MAX_VALUE);
-        } catch (Throwable t) {
-            KSkillsPerks.LOGGER.debug("Soul Siphon LP failed", t);
+    /** Fills the Spiritus gems the player carries. */
+    public static void addRawSpiritus(ServerPlayer player, double amount) {
+        if (LOADED && amount > 0) Impl.addRawSpiritus(player, amount);
+    }
+
+    /** NeoVitae's classes are only touched from here. */
+    private static final class Impl {
+        static void addEV(ServerPlayer player, int amount, int cap) {
+            var anima = NeoVitaeAPI.getInstance().getAnima(player.getUUID());
+            if (anima != null) anima.add(AnimaTicket.create(amount), cap);
+        }
+
+        static void addRawSpiritus(ServerPlayer player, double amount) {
+            PlayerSpiritusHandler.addSpiritus(SpiritusType.RAW, player, amount);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.kragnoth.kskillsperks.perk;
 
+import com.kragnoth.kskillsperks.mixin.AbstractArrowAccessor;
 import com.kragnoth.kskillsperks.KSkillsPerks;
 import com.kragnoth.kskillsperks.compat.NeoVitaeCompat;
 import com.kragnoth.kskillsperks.config.PerksConfig;
@@ -16,8 +17,8 @@ import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -72,7 +73,7 @@ public final class CombatEvents {
         }
 
         // Hunter's Mark: marked targets take extra damage from everyone.
-        long markedUntil = target.getPersistentData().getLong(MARK_KEY);
+        long markedUntil = target.getPersistentData().getLongOr(MARK_KEY, 0L);
         if (markedUntil > now) {
             event.setAmount(event.getAmount() * (float) (1.0 + PerksConfig.MARK_BONUS.get()));
         }
@@ -97,7 +98,7 @@ public final class CombatEvents {
         // Executioner: bonus damage on wounded targets, outright kill on nearly dead non-bosses.
         if (PerkManager.has(attacker, Perk.EXECUTIONER)) {
             float frac = target.getHealth() / Math.max(1f, target.getMaxHealth());
-            if (frac < PerksConfig.EXECUTE_KILL_BELOW.get() && !target.getType().is(Tags.EntityTypes.BOSSES)) {
+            if (frac < PerksConfig.EXECUTE_KILL_BELOW.get() && !target.is(Tags.EntityTypes.BOSSES)) {
                 event.setAmount(Math.max(event.getAmount(), target.getMaxHealth() * 10f));
             } else if (frac < PerksConfig.EXECUTE_BONUS_BELOW.get()) {
                 event.setAmount(event.getAmount() * 2f);
@@ -113,7 +114,7 @@ public final class CombatEvents {
                 try {
                     for (LivingEntity other : target.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(r))) {
                         if (other == target || other == attacker || other instanceof Player) continue;
-                        if (other instanceof OwnableEntity own && attacker.getUUID().equals(own.getOwnerUUID())) continue;
+                        if (other instanceof OwnableEntity own && own.getOwner() == attacker) continue;
                         if (other.isAlliedTo(attacker)) continue;
                         other.hurt(attacker.damageSources().playerAttack(attacker), splash);
                     }
@@ -128,7 +129,7 @@ public final class CombatEvents {
     @SubscribeEvent
     public static void onDamagePost(LivingDamageEvent.Post event) {
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide() || event.getNewDamage() <= 0) return;
+        if (target.level().isClientSide() || event.getInflictedDamage() <= 0) return;
         var source = event.getSource();
         if (!(source.getEntity() instanceof ServerPlayer attacker) || attacker == target) return;
 
@@ -140,21 +141,21 @@ public final class CombatEvents {
 
         // Ricochet: an arrow hit bounces once to the nearest other enemy.
         if (source.getDirectEntity() instanceof AbstractArrow arrow
-                && !arrow.getPersistentData().getBoolean(RICOCHET_KEY)
+                && !arrow.getPersistentData().getBooleanOr(RICOCHET_KEY, false)
                 && PerkManager.has(attacker, Perk.RICOCHET)) {
             double r = PerksConfig.RICOCHET_RANGE.get();
             LivingEntity next = null;
             double best = Double.MAX_VALUE;
             for (LivingEntity e : target.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(r))) {
                 if (e == target || e == attacker || e instanceof Player || !e.isAlive()) continue;
-                if (e instanceof OwnableEntity own && attacker.getUUID().equals(own.getOwnerUUID())) continue;
+                if (e instanceof OwnableEntity own && own.getOwner() == attacker) continue;
                 double d = e.distanceToSqr(target);
                 if (d < best) { best = d; next = e; }
             }
             if (next != null) {
                 Arrow bounce = new Arrow(target.level(), attacker, new ItemStack(Items.ARROW), null);
                 bounce.setPos(target.getX(), target.getY(0.6), target.getZ());
-                bounce.setBaseDamage(arrow.getBaseDamage());
+                bounce.setBaseDamage(((AbstractArrowAccessor) arrow).kskills$baseDamage());
                 bounce.pickup = AbstractArrow.Pickup.DISALLOWED;
                 bounce.getPersistentData().putBoolean(RICOCHET_KEY, true);
                 double dx = next.getX() - bounce.getX();
@@ -185,12 +186,12 @@ public final class CombatEvents {
             event.setCanceled(true);
             player.setHealth(1.0f);
             player.removeAllEffects();
-            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 3));
+            player.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 3));
             player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
             player.setData(ModAttachments.LAST_STAND_READY, now + PerksConfig.LAST_STAND_COOLDOWN.get() * 20L);
             player.level().playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 1.0f, 1.2f);
-            player.displayClientMessage(Component.literal("Last Stand!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
+            player.sendOverlayMessage(Component.literal("Last Stand!").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             return;
         }
 
@@ -210,7 +211,7 @@ public final class CombatEvents {
                     dying.getMaxHealth() * PerksConfig.SOUL_SIPHON_HEAL_FRACTION.get());
             if (heal > 0) killer.heal(heal);
             int lp = (int) (dying.getMaxHealth() * PerksConfig.SOUL_SIPHON_LP_PER_HEALTH.get());
-            if (lp > 0) NeoVitaeCompat.addLP(killer, lp);
+            if (lp > 0) NeoVitaeCompat.addEV(killer, lp, Integer.MAX_VALUE);
         }
     }
 
@@ -264,7 +265,7 @@ public final class CombatEvents {
     private static int wardCap(ServerPlayer player) {
         double prof = 0;
         var holder = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE
-                .getHolder(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lodestone", "magic_proficiency"));
+                .get(net.minecraft.resources.Identifier.fromNamespaceAndPath("lodestone", "magic_proficiency"));
         if (holder.isPresent() && player.getAttribute(holder.get()) != null) {
             prof = player.getAttributeValue(holder.get());
         }

@@ -1,0 +1,19 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kragnoth.kskillsperks.mixin.neovitae",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "AltarBlockMixin",
+    "BloodOrbMixin",
+    "DungeonSealMixin",
+    "HellfireForgeMenuMixin",
+    "SigilMixin",
+    "SpiritusEventMixin",
+    "TabulaVitaeMixin",
+    "ThrowingDaggerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

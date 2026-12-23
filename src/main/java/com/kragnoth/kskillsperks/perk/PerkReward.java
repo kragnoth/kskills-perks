@@ -1,7 +1,7 @@
 package com.kragnoth.kskillsperks.perk;
 
 import com.kragnoth.kskillsperks.KSkillsPerks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.puffish.skillsmod.api.SkillsAPI;
 import net.puffish.skillsmod.api.json.JsonElement;
 import net.puffish.skillsmod.api.json.JsonObject;
@@ -16,10 +16,10 @@ import net.puffish.skillsmod.api.util.Result;
  * Pufferfish's Skills reward type "kskills_perks:perk".
  * JSON: {"type": "kskills_perks:perk", "data": {"perk": "crop_growth", "level": 2}}   ("level" defaults to 1)
  * Optional (1.1.0): "while_tags" / "unless_tags" (a string or a list): the perk only works while the player carries every
- * while-tag and none of the unless-tags, e.g. {"perk": "hex", "while_tags": "wv_occult_foundry", "unless_tags": "gh_escaped"}.
+ * while-tag and none of the unless-tags, e.g. {"perk": "hex", "while_tags": "at_night", "unless_tags": "in_town"}.
  */
 public final class PerkReward implements Reward {
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(KSkillsPerks.MOD_ID, "perk");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(KSkillsPerks.MOD_ID, "perk");
 
     private final Perk perk;
     private final int level;

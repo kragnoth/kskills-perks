@@ -1,7 +1,7 @@
 package com.kragnoth.kskillsperks.perk;
 
 import com.kragnoth.kskillsperks.KSkillsPerks;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
@@ -9,9 +9,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public final class PerkEffects {
     private PerkEffects() { }
 
-    public static final ResourceLocation BLOODRUSH_DAMAGE = KSkillsPerks.id("bloodrush_damage");
-    public static final ResourceLocation BLOODRUSH_SPEED = KSkillsPerks.id("bloodrush_speed");
-    public static final ResourceLocation ARCANE_WARD_CAP = KSkillsPerks.id("arcane_ward_cap");
+    public static final Identifier BLOODRUSH_DAMAGE = KSkillsPerks.id("bloodrush_damage");
+    public static final Identifier BLOODRUSH_SPEED = KSkillsPerks.id("bloodrush_speed");
+    public static final Identifier ARCANE_WARD_CAP = KSkillsPerks.id("arcane_ward_cap");
 
     static void onLevelChanged(ServerPlayer player, Perk perk, int before, int after) {
         if (after > 0) return;

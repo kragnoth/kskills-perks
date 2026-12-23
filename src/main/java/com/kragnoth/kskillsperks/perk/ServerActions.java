@@ -28,14 +28,14 @@ public final class ServerActions {
         switch (action) {
             case PerkActionPayload.MAGNET_TOGGLE -> {
                 if (!PerkManager.has(player, Perk.MAGNET)) {
-                    player.displayClientMessage(Component.literal("You have not learned Item Magnet yet.").withStyle(ChatFormatting.GRAY), true);
+                    player.sendOverlayMessage(Component.literal("You have not learned Item Magnet yet.").withStyle(ChatFormatting.GRAY));
                     return;
                 }
                 boolean off = !player.getData(ModAttachments.MAGNET_OFF);
                 player.setData(ModAttachments.MAGNET_OFF, off);
-                player.displayClientMessage(off
+                player.sendOverlayMessage(off
                         ? Component.literal("Item Magnet: OFF").withStyle(ChatFormatting.RED)
-                        : Component.literal("Item Magnet: ON").withStyle(ChatFormatting.GREEN), true);
+                        : Component.literal("Item Magnet: ON").withStyle(ChatFormatting.GREEN));
             }
             case PerkActionPayload.DASH -> {
                 if (!PerkManager.has(player, Perk.DASH)) return;
@@ -60,20 +60,20 @@ public final class ServerActions {
 
     private static void prospect(ServerPlayer player, long now) {
         if (!PerkManager.has(player, Perk.PROSPECTOR)) {
-            player.displayClientMessage(Component.literal("You have not learned Prospector's Sense yet.").withStyle(ChatFormatting.GRAY), true);
+            player.sendOverlayMessage(Component.literal("You have not learned Prospector's Sense yet.").withStyle(ChatFormatting.GRAY));
             return;
         }
         long ready = PROSPECT_READY.getOrDefault(player.getUUID(), 0L);
         if (now < ready) {
             long secs = (ready - now + 19) / 20;
-            player.displayClientMessage(Component.literal("Prospector's Sense recharging: " + secs + "s").withStyle(ChatFormatting.GRAY), true);
+            player.sendOverlayMessage(Component.literal("Prospector's Sense recharging: " + secs + "s").withStyle(ChatFormatting.GRAY));
             return;
         }
         PROSPECT_READY.put(player.getUUID(), now + PerksConfig.PROSPECT_COOLDOWN.get() * 20L);
         int r = PerksConfig.PROSPECT_RADIUS.get();
         int max = PerksConfig.PROSPECT_MAX_BLOCKS.get();
         BlockPos c = player.blockPosition();
-        var level = player.serverLevel();
+        var level = player.level();
         List<Long> found = new ArrayList<>();
         var cursor = new BlockPos.MutableBlockPos();
         outer:
@@ -91,7 +91,7 @@ public final class ServerActions {
             }
         }
         PacketDistributor.sendToPlayer(player, new ProspectPayload(found));
-        player.displayClientMessage(Component.literal("Prospector's Sense: " + found.size() + " ore blocks nearby").withStyle(ChatFormatting.GOLD), true);
+        player.sendOverlayMessage(Component.literal("Prospector's Sense: " + found.size() + " ore blocks nearby").withStyle(ChatFormatting.GOLD));
     }
 
     public static void forget(UUID player) {

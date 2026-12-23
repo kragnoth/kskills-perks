@@ -1,0 +1,39 @@
+{
+  "values": [
+    "#minecraft:planks",
+    "#minecraft:wooden_stairs",
+    "#minecraft:wooden_slabs",
+    "#minecraft:wooden_fences",
+    "#minecraft:stone_bricks",
+    "#minecraft:wool",
+    "#minecraft:wool_carpets",
+    "#minecraft:terracotta",
+    "#minecraft:dirt",
+    "#minecraft:walls",
+    {
+      "id": "#c:stones",
+      "required": false
+    },
+    {
+      "id": "#c:cobblestones",
+      "required": false
+    },
+    {
+      "id": "#c:glass_blocks",
+      "required": false
+    },
+    {
+      "id": "#c:glass_panes",
+      "required": false
+    },
+    {
+      "id": "#c:concretes",
+      "required": false
+    },
+    "minecraft:bricks",
+    "minecraft:brick_stairs",
+    "minecraft:brick_slab",
+    "minecraft:scaffolding",
+    "minecraft:ladder"
+  ]
+}

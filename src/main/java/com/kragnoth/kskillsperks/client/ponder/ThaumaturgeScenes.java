@@ -1,14 +1,14 @@
 package com.kragnoth.kskillsperks.client.ponder;
 
-import net.createmod.catnip.math.Pointing;
-import net.createmod.ponder.api.PonderPalette;
-import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
-import net.createmod.ponder.api.scene.SceneBuilder;
-import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.catnip.api.math.Pointing;
+import net.createmod.ponder.api.client.PonderPalette;
+import net.createmod.ponder.api.client.registration.PonderSceneRegistrationHelper;
+import net.createmod.ponder.api.client.scene.SceneBuilder;
+import net.createmod.ponder.api.client.scene.SceneBuildingUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Thaumaturge ponders (Gearwright's Incursions, "Relearning the Old Ways"). Facts from the Thaumaturge 1.1.1 jar:
+ * Thaumaturge ponders. Facts from the Thaumaturge 1.1.1 jar:
  * salis mundus dust triggers (bookshelf -> Thaumonomicon, crafting table -> arcane workbench, cauldron -> crucible),
  * the research table (two wooden tables + scribing tools; the extension sits clockwise of the main block), the crucible
  * guide (heat, water, boil, ingredients, catalyst; sneak-use empties it), the infusion_altar blueprint (pedestal, arcane
@@ -28,7 +28,7 @@ public final class ThaumaturgeScenes {
 
     static final String T = "thaumaturge:";
 
-    public static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+    public static void register(PonderSceneRegistrationHelper<Identifier> helper) {
         helper.forComponents(rl(T + "salis_mundus"), rl(T + "thaumonomicon"), rl(T + "arcane_workbench"))
                 .addStoryBoard("thaumaturge/salis_mundus", ThaumaturgeScenes::salis);
         helper.forComponents(rl(T + "research_table"), rl(T + "scribing_tools"), rl(T + "table_wood"))
@@ -237,17 +237,17 @@ public final class ThaumaturgeScenes {
 
     // ------------------------------------------------------------------ helpers
 
-    static ResourceLocation rl(String id) {
-        return ResourceLocation.parse(id);
+    static Identifier rl(String id) {
+        return Identifier.parse(id);
     }
 
     static ItemStack item(String id) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(rl(id)));
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(rl(id)));
     }
 
     /** A block's default state with the given property=value pairs; unknown properties/values are skipped. */
     static BlockState state(String id, String... kv) {
-        BlockState s = BuiltInRegistries.BLOCK.get(rl(id)).defaultBlockState();
+        BlockState s = BuiltInRegistries.BLOCK.getValue(rl(id)).defaultBlockState();
         for (int i = 0; i + 1 < kv.length; i += 2) {
             Property<?> p = s.getBlock().getStateDefinition().getProperty(kv[i]);
             if (p != null) s = with(s, p, kv[i + 1]);

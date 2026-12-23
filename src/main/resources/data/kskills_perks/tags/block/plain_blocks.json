@@ -1,0 +1,30 @@
+{
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "minecraft:gravel",
+    "#minecraft:logs",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    {
+      "id": "#c:cobblestones",
+      "required": false
+    },
+    {
+      "id": "#c:stones",
+      "required": false
+    },
+    {
+      "id": "#c:storage_blocks",
+      "required": false
+    },
+    {
+      "id": "#c:ores",
+      "required": false
+    },
+    "#minecraft:saplings",
+    "#minecraft:flowers",
+    "minecraft:scaffolding",
+    "minecraft:tnt"
+  ]
+}

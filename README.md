@@ -1,62 +1,70 @@
 # Kragnoth's Skill Perks (kskills_perks)
 
-Companion mod for the Gearwright's Hollow skill tree (Pufferfish's Skills 0.19+, NeoForge 1.21.1). MIT.
+Perks and experience sources for Pufferfish's Skills 0.19+ skill trees. This branch is the 26.1.2 NeoForge version: a
+catch-all for any 26.1.2 pack, with nothing in it that belongs to one pack. The 1.21.1 version for Gearwright's Hollow is on
+`main`. MIT.
 
-## Reward types
+Only Pufferfish's Skills is required. Create, NeoVitae, Thaumaturge and Ponder are optional: what needs a missing mod does
+nothing, and tree files that mention it still load.
+
+## Rewards
 
 | Type | Data |
 |---|---|
-| `kskills_perks:perk` | `{"perk": "hex", "level": 1}` - a keystone perk (see `Perk.java`) |
-| `kskills_perks:attribute` | `{"attribute": "minecraft:generic.armor", "value": 2, "operation": "add"}` (`add`, `multiply_base`, `multiply_total`) |
+| `kskills_perks:perk` | `{"perk": "riposte", "level": 1}` |
+| `kskills_perks:attribute` | `{"attribute": "minecraft:armor", "value": 2, "operation": "add"}` (`add`, `multiply_base`, `multiply_total`) |
 
 Both accept `"while_tags"` and `"unless_tags"` (a string or a list): the reward only works while the player carries every
-while-tag and none of the unless-tags. Re-checked once a second. Tags can come from `/tag`, quests, KubeJS or other mods
-(Wasteland Vision 0.24+ tags players `wv_<vision>` while a vision is on).
+while-tag and none of the unless-tags (`/tag`, quests, KubeJS). Re-checked once a second.
+
+### Perks new in 2.0.0
+Numbers are the defaults; change them in `kskills_perks-common.toml`.
+
+| Theme | Perks |
+|---|---|
+| Melee | `shockwave` hard landings hurt and throw back enemies · `charge` +50% after 1.5s of sprinting · `riposte` +40% within 3s of being hit · `grudge` +5% per hit in a row on one target, up to 30% · `unbroken` halves a hit over half your health, once a minute |
+| Ranged | `pin` Slowness II · `high_ground` +25% from 4 blocks above · `stillness` +35% after standing still for 2s · `recover` 35% to get the arrow back · `threefold` every third hit in a row +75% |
+| Engineer | `chute` mined drops go to the inventory · `machine_hum` Haste near a turning Create machine · `deep_shift` +25% mining speed below y 0 · `heatproof` half fire damage · `tune_up` held tools repair near a turning machine · `safety_rated` Create's machines can't hurt you, half explosion damage |
+| Builder | `spare_parts` 10% to get the block back (tag `kskills_perks:spare_parts`) · `rhythm` Speed and Haste every 10 blocks · `sure_hands` 75% less fall damage holding a block · `site_lamp` Night Vision holding a light · `rigging` sneak in mid-air to fall slowly |
+| Blood | `open_vein` damage taken adds EV to the Anima · `gleaner` kills fill a Spiritus gem · `debt` +25% below 40% health · `toll` +30% at full health for half a heart · `second_heart` Regeneration II below 30%, once a minute |
+| Thaumaturgy | `scrubber` cleans flux · `grounding` half magic damage · `clear_head` shakes off three warp effects · `wellspring` kills give vis to the aura · `leyborn` Regeneration and Speed in a strong aura |
+
+### Perks from 1.x
+Still available: see `Perk.java`. They cover farming, machines, item magnet, hearth, ores, combat and movement (dash,
+double jump, wall cling).
+
+## Experience: `kskills_perks:activity`
 
 ```json
-{"type": "kskills_perks:perk", "data": {"perk": "soul_siphon", "while_tags": "wv_occult_foundry", "unless_tags": "gh_escaped"}}
+{"type": "kskills_perks:activity", "data": {
+  "activity": "infusion_craft",
+  "id_prefix": "thaumaturge:",
+  "max_per_minute": 100,
+  "variables": {"n": {"operations": [{"type": "kskills_perks:get_amount"}]}},
+  "experience": "min(80, 15 + n / 8)"
+}}
 ```
+`id_prefix`, `max_per_minute` and `variables` are optional. Fractions are saved up per player, so `n / 200` works.
 
-## The Hollow (1.2.0)
-Gearwright's Hollow's endgame state lives here, saved on the player (survives death): residue tier, held / released, days held,
-Escapements made. It is mirrored to tags the pack reads: `gh_hollow_defeated`, `gh_escaped`, `gh_residue_1..n` (quests may still
-add `gh_residue_<n>` tags; the highest is taken in). Holding / releasing also runs `/wastelandvision lock|release`.
+| Mod | Activities |
+|---|---|
+| any | `advancement` (with `id_prefix` one mod's advancements, e.g. `create:`), `block_placed` |
+| Thaumaturge | `research_stage`, `research_completed`, `theory_learned`, `aspect_discovered`, `item_scanned`, `entity_scanned`, `other_scanned`, `crucible_craft`, `infusion_craft`, `arcane_craft`, `spell_cast`, `taint_kill`, `rift_collapsed`, `warp_gained`, `golem_built` |
+| NeoVitae | `self_sacrifice`, `mob_sacrifice`, `altar_craft`, `ritual_activated`, `imperfect_ritual`, `array_craft`, `sigil_used`, `forge_craft`, `tabula_craft`, `spiritus_gained`, `sentient_armour_level`, `dungeon_room` |
 
-- `/kskills hollow status|defeat|hold|release|tier|escapements|reset <player>` (op 2; each returns a number for scripts).
-- While a player sees the Foundry (`vision_tag`): Foundry Residue from deepslate and undead by tier, Foundry Revenants at tier 5,
-  Distilled Residue for released players, the locked-only Hallmarked uniques for held players.
-- Friendly/neutral spawns near a player may come up *taken* (tag `gh_hollow_taken`, which a Mob Rules rule turns hostile):
-  chance by tier + per day held, capped.
-- Hollowed Hallmarked gear goes cold on released players (armor and Curios slots emptied into the inventory; held weapons weaken).
-- A small Hollow meter left of the hotbar while the chance is above 0.
-- Everything is in the `[hollow]` section of `kskills_perks-common.toml`.
+What the id and the amount are for each: `xp/Activity.java`. Only what a player does in person counts; machines, hopper-fed
+altars and idle rituals pay nothing. `-Dkskills.debugActivities=true` logs every activity and what it paid.
 
-## Corruption visions (1.5.0)
+To add a mod: a line in `Activity`, then `Activities.report(player, activity, id, amount)` from an event listener in
+`compat/`, or from a mixin in its own `kskills_perks.<mod>.mixins.json` with `requiredMods` in `neoforge.mods.toml`.
 
-`[corruption_visions]` (off by default). Every `interval` ticks each player's levels are read:
-- **thaumic** = Thaumaturge warp (permanent + normal + temporary), plus `flux_boost` x the flux saturation of the chunk they
-  stand in once their own warp is at least `flux_min_warp` (flux alone never triggers it)
-- **vitae** = NeoVitae soul network LP
-
-Past `*_on` the player is locked into that vision (Wasteland Vision's per-player lock); below `*_off` the lock lifts and the
-vision switches off. Both past: the one further past its threshold wins. Op locks and releases are never touched.
-Thaumaturge, NeoVitae and Wasteland Vision are all optional (reflection).
-
-## Ponders (1.7.0)
-With Create 6 (its bundled Ponder library) installed, items from other mods get Ponder scenes: hold **[W]** over the item
-in JEI or the inventory, as with Create's own items. Thaumaturge (when present): Salis Mundus transmutations, the Research
-Table, Crucible alchemy, the Infusion Altar and the Essentia Smelter. Code in `client/ponder/`; schematics are made by
-`tools/gen_ponder_schematics.py`; scene text must also be in `en_us.json` (`tools/ponder_lang.py` syncs it from the
-`text(...)` calls). Ponder and Thaumaturge are optional dependencies.
-
-## Create flux (1.8.0)
-`[create_flux]` (enabled, empty list by default). List recipes as `"recipe_id=flux"` (a trailing `*` matches every
-id with that prefix; first match wins). When any Create processing machine completes one of them, that much flux is
-added to the machine's chunk through Thaumaturge's `AuraHelper.addFlux`. Basins count one per successful craft (their
-simulated pass is ignored); belt/ground processing counts per item; a player applying an item by hand counts nothing.
-Needs Create 6 and Thaumaturge; without either the feature does nothing.
+## Ponders
+With Ponder and Thaumaturge installed: Salis Mundus, Research Table, Crucible, Infusion Altar and Essentia Smelter have Ponder
+scenes. Code in `client/ponder/`; schematics from `tools/gen_ponder_schematics.py`; scene text must also be in `en_us.json`
+(`tools/ponder_lang.py`).
 
 ## Building
-Put `puffish_skills-0.19.2-1.21-neoforge.jar` and `ponder-neoforge-1.0.82+mc1.21.1.jar` (from Create 6.0.10's
-`META-INF/jarjar/`) in `libs/`, then `./gradlew build`. Bump `mod_version` in `gradle.properties`
-for every change.
+Java 25. Copy the jars named in `libs/README.txt` into `libs/`, then `./gradlew build`.
+
+Server tests: `./gradlew runPackGameTestServer` runs `devtest/PerkTests` in the pack copied to `run/pack` (its mods, config and
+kubejs, without this mod and without JourneyMap, which crashes on test servers); `-Ppack=small` uses `run/small`. They need the six `kskills` trees. Not in the jar.

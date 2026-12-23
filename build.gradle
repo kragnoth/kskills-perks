@@ -1,13 +1,13 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.151'
 }
 
-version = mod_version
+version = "${minecraft_version}-${mod_version}"
 group = 'com.kragnoth.kskillsperks'
 base { archivesName = mod_id }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 repositories {
     mavenCentral()
@@ -22,6 +22,16 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+        // Server tests (devtest/PerkTests) inside a mod pack: copy the pack's mods, config and kubejs to run/pack, without this mod.
+        // -Ppack=small uses run/small instead: only the mods the trees need, for quick reruns.
+        packGameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/' + (project.findProperty('pack') ?: 'pack'))
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'kskills.playtest', 'true'
+            systemProperty 'kskills.debugActivities', 'true'
+            jvmArgument '-Xmx3G'
+        }
     }
     mods {
         "${mod_id}" { sourceSet(sourceSets.main) }
@@ -29,13 +39,8 @@ neoForge {
 }
 
 dependencies {
-    // Pufferfish's Skills 0.19.2 (the exact jar the pack runs); production NeoForge jars use Mojang names.
-    compileOnly files('libs/puffish_skills-0.19.2-1.21-neoforge.jar')
-    runtimeOnly files('libs/puffish_skills-0.19.2-1.21-neoforge.jar')
-    // Ponder 1.0.82 (bundled inside Create 6.0.10's jar, META-INF/jarjar); compile-only, the ponder module loads only if present.
-    compileOnly files('libs/ponder-neoforge-1.0.82+mc1.21.1.jar')
-    // Create 6.0.10 (the pack's); compile-only, the create_flux mixins apply only if Create is loaded.
-    compileOnly files('libs/create-1.21.1-6.0.10.jar')
+    // not redistributed: copy these jars from a 26.1.2 pack into libs/ (see libs/README.txt)
+    compileOnly fileTree(dir: 'libs', include: '*.jar', exclude: '*-1.21-*')
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
@@ -53,5 +58,6 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 // Ship the licence inside the jar (as the 1.0.1 release did).
 tasks.named('jar', Jar).configure {
+    exclude 'com/kragnoth/kskillsperks/devtest/**', 'data/kskills_perks/structure/gametest/**'
     from('LICENSE') { rename { "LICENSE_${mod_id}" } }
 }

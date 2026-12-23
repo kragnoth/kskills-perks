@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 (26.1.2)
+- Ported to Minecraft 26.1.2 / NeoForge 26.1.2.130 / Java 25. Now a catch-all for 26.1.2 packs.
+- Removed what belonged to one pack: the Hollow, corruption visions, Nether biome swaps. Also removed Create flux: its list was
+  empty by default and the machine ticker it hooked doesn't exist in the 26.1.2 Create port.
+- 31 new perks: melee, ranged, engineer, builder, blood, thaumaturgy (see README).
+- New experience source `kskills_perks:activity` for things done in Thaumaturge and NeoVitae, advancements of any mod and placed
+  blocks. Replaces the separate kskills_thaumaturge_bridge mod.
+- Prospector's Sense draws its outlines with the game's own gizmos.
+- Server tests for every new perk and the hooks (`runPackGameTestServer`).
+
 ## 1.8.0
 - `[create_flux]`: Create machines release Thaumaturge flux into the chunk when they process recipes listed in
   `recipes` (`"recipe_id=flux"`, trailing `*` = prefix match), like Thaumaturge's own machines. Counted once per craft

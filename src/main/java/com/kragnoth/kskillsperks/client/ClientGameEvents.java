@@ -3,10 +3,10 @@ package com.kragnoth.kskillsperks.client;
 import com.kragnoth.kskillsperks.KSkillsPerks;
 import com.kragnoth.kskillsperks.net.PerkActionPayload;
 import com.kragnoth.kskillsperks.perk.Perk;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -15,9 +15,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.List;
 
@@ -48,7 +47,7 @@ public final class ClientGameEvents {
         while (ClientModEvents.PROSPECT.consumeClick()) send(PerkActionPayload.PROSPECT);
         while (ClientModEvents.DASH.consumeClick()) tryDash(player, now);
 
-        boolean jumping = player.input.jumping;
+        boolean jumping = player.input.keyPresses.jump();
         boolean jumpPressed = jumping && !wasJumping;
         wasJumping = jumping;
 
@@ -64,7 +63,7 @@ public final class ClientGameEvents {
 
         // Wall Cling: hold sneak against a wall to slow your fall; jump to kick off it.
         boolean wasClinging = clinging;
-        clinging = ClientAccess.has(Perk.WALL_CLING) && player.horizontalCollision && player.input.shiftKeyDown
+        clinging = ClientAccess.has(Perk.WALL_CLING) && player.horizontalCollision && player.input.keyPresses.shift()
                 && player.getDeltaMovement().y <= 0.05;
         if (clinging) {
             Vec3 v = player.getDeltaMovement();
@@ -96,7 +95,7 @@ public final class ClientGameEvents {
 
     private static void tryDash(LocalPlayer player, long now) {
         if (!ClientAccess.has(Perk.DASH) || now < dashReady) return;
-        float fwd = player.input.forwardImpulse, strafe = player.input.leftImpulse;
+        float fwd = player.input.getMoveVector().y, strafe = player.input.getMoveVector().x;
         double yaw = Math.toRadians(player.getYRot());
         double sin = Math.sin(yaw), cos = Math.cos(yaw);
         double dx, dz;
@@ -117,12 +116,12 @@ public final class ClientGameEvents {
     }
 
     private static void send(int action) {
-        PacketDistributor.sendToServer(new PerkActionPayload(action));
+        ClientPacketDistributor.sendToServer(new PerkActionPayload(action));
     }
 
+    /** Prospector's Sense: ore outlines through walls, fading out over the last two seconds. */
     @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+    public static void onOutlineTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
@@ -132,20 +131,15 @@ public final class ClientGameEvents {
         }
         List<Long> positions = ClientAccess.prospectPositions;
         if (now > prospectUntil || positions.isEmpty()) return;
-
-        Vec3 cam = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
-        var buffers = mc.renderBuffers().bufferSource();
-        var lines = buffers.getBuffer(PerkRenderTypes.ORE_LINES);
-        pose.pushPose();
-        pose.translate(-cam.x, -cam.y, -cam.z);
-        float fade = Math.min(1f, (prospectUntil - now) / 40f);
-        for (long l : positions) {
-            BlockPos p = BlockPos.of(l);
-            if (!mc.level.getBlockState(p).is(Tags.Blocks.ORES)) continue; // already mined
-            LevelRenderer.renderLineBox(pose, lines, new AABB(p).inflate(0.002), 1.0f, 0.78f, 0.25f, fade);
+        int alpha = (int) (255 * Math.min(1f, (prospectUntil - now) / 40f));
+        if (alpha < 8) return;
+        GizmoStyle style = GizmoStyle.stroke(alpha << 24 | 0xFFC740);
+        try (var ignored = mc.collectPerTickGizmos()) {
+            for (long l : positions) {
+                BlockPos p = BlockPos.of(l);
+                if (!mc.level.getBlockState(p).is(Tags.Blocks.ORES)) continue; // already mined
+                Gizmos.cuboid(new AABB(p).inflate(0.002), style).setAlwaysOnTop();
+            }
         }
-        pose.popPose();
-        buffers.endBatch(PerkRenderTypes.ORE_LINES);
     }
 }

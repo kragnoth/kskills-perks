@@ -27,5 +27,8 @@ public final class LifecycleEvents {
         PerkManager.forget(id);
         CombatEvents.forget(id);
         ServerActions.forget(id);
+        WeaponPerks.forget(id);
+        TradePerks.forget(id);
+        OccultPerks.forget(id);
     }
 }

@@ -1,10 +1,8 @@
 {
-  "key.categories.kskills_perks": "Skill Perks",
+  "key.category.kskills_perks.main": "Skill Perks",
   "key.kskills_perks.magnet": "Toggle Item Magnet",
   "key.kskills_perks.dash": "Dash",
   "key.kskills_perks.prospect": "Prospector's Sense",
-  "hud.kskills_perks.hollow": "Hollow %s%%",
-  "message.kskills_perks.hollow.cold": "It goes cold on you. It answers only to someone the Foundry holds.",
   "kskills_perks.ponder.thaum_salis.header": "Salis Mundus: the First Transmutations",
   "kskills_perks.ponder.thaum_salis.text_1": "Salis Mundus is ground from three different vis crystals, redstone, a bowl and flint. Sprinkled on the right block, it transmutes it.",
   "kskills_perks.ponder.thaum_salis.text_2": "A bookshelf becomes the Thaumonomicon, once a strange dream has shown you how.",

@@ -8,13 +8,13 @@ import net.puffish.skillsmod.api.json.JsonObject;
 
 /**
  * Optional condition on a reward: the player must carry every "while_tags" scoreboard tag and none of the "unless_tags".
- * Tags can come from anything: /tag, other mods (Wasteland Vision tags players wv_<vision>), KubeJS, quests.
+ * Tags can come from anything: /tag, other mods, KubeJS, quests.
  * Rewards with a condition are re-checked once a second ({@link ConditionalTicker}).
  */
 public record Condition(List<String> whileTags, List<String> unlessTags) {
 
     public boolean test(Player player) {
-        var tags = player.getTags();
+        var tags = player.entityTags();
         for (String t : whileTags) if (!tags.contains(t)) return false;
         for (String t : unlessTags) if (tags.contains(t)) return false;
         return true;

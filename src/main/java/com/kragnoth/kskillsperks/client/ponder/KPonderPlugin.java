@@ -1,10 +1,10 @@
 package com.kragnoth.kskillsperks.client.ponder;
 
 import com.kragnoth.kskillsperks.KSkillsPerks;
-import net.createmod.ponder.api.registration.PonderPlugin;
-import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
-import net.createmod.ponder.foundation.PonderIndex;
-import net.minecraft.resources.ResourceLocation;
+import net.createmod.ponder.api.client.registration.PonderPlugin;
+import net.createmod.ponder.api.client.registration.PonderSceneRegistrationHelper;
+import net.createmod.ponder.api.client.PonderIndex;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.ModList;
 
 /**
@@ -26,7 +26,7 @@ public final class KPonderPlugin implements PonderPlugin {
     }
 
     @Override
-    public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+    public void registerScenes(PonderSceneRegistrationHelper<Identifier> helper) {
         if (ModList.get().isLoaded("thaumaturge")) {
             ThaumaturgeScenes.register(helper);
         }

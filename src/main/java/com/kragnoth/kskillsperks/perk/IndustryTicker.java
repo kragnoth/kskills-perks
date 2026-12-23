@@ -78,7 +78,7 @@ public final class IndustryTicker {
 
     // ------------------------------------------------------------------ crops
     private static void growCrops(ServerPlayer p, int level) {
-        ServerLevel world = p.serverLevel();
+        ServerLevel world = p.level();
         int r = PerksConfig.intAt(PerksConfig.CROP_RADIUS.get(), level);
         double chance = PerksConfig.doubleAt(PerksConfig.CROP_CHANCE.get(), level);
         BlockPos base = p.blockPosition();
@@ -109,12 +109,13 @@ public final class IndustryTicker {
 
     // ------------------------------------------------------------------ hearth
     private static void hearth(ServerPlayer p, int level) {
-        BlockPos home = p.getRespawnPosition();
-        if (home == null || !p.getRespawnDimension().equals(p.level().dimension())) return;
+        var respawn = p.getRespawnConfig();
+        if (respawn == null || !respawn.respawnData().dimension().equals(p.level().dimension())) return;
+        BlockPos home = respawn.respawnData().pos();
         int r = PerksConfig.HEARTH_RADIUS.get();
         if (home.distToCenterSqr(p.position()) > (double) r * r) return;
         p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, false));
-        if (level >= 2) p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60, 0, true, false));
+        if (level >= 2) p.addEffect(new MobEffectInstance(MobEffects.HASTE, 60, 0, true, false));
     }
 
     // ------------------------------------------------------------------ magnet
@@ -150,7 +151,7 @@ public final class IndustryTicker {
     // ------------------------------------------------------------------ overclock
     @SuppressWarnings("unchecked")
     private static void overclock(ServerPlayer p, int level, Set<Long> boosted) {
-        ServerLevel world = p.serverLevel();
+        ServerLevel world = p.level();
         int r = PerksConfig.intAt(PerksConfig.OVERCLOCK_RADIUS.get(), level);
         int extra = PerksConfig.intAt(PerksConfig.OVERCLOCK_EXTRA_TICKS.get(), level) * 2; // runs every 2 ticks
         int max = PerksConfig.OVERCLOCK_MAX_PER_PLAYER.get();
@@ -204,7 +205,7 @@ public final class IndustryTicker {
 
     /** Marks furnaces near the player; StokerFurnaceMixin lengthens each new fuel item they light while marked. */
     private static void stoke(ServerPlayer p) {
-        ServerLevel world = p.serverLevel();
+        ServerLevel world = p.level();
         int r = PerksConfig.STOKER_RADIUS.get();
         double r2 = (double) r * r;
         long expires = world.getGameTime() + 40; // refreshed every 20 ticks while the player stays nearby
@@ -218,7 +219,7 @@ public final class IndustryTicker {
     }
 
     public static boolean isStoked(Level level, BlockPos pos) {
-        if (level == null || level.isClientSide) return false;
+        if (level == null || level.isClientSide()) return false;
         Map<Long, Long> marks = STOKED.get(level.dimension());
         if (marks == null) return false;
         Long exp = marks.get(pos.asLong());

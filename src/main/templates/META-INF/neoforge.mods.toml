@@ -7,19 +7,19 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
-description='''Perks for Pufferfish's Skills: farming, machines, magnet, hearth, combat and movement abilities granted by skill tree nodes.'''
+description='''Perks and experience sources for Pufferfish's Skills trees: melee, ranged, engineering, building, blood magic and thaumaturgy. Works on its own; Create, NeoVitae and Thaumaturge add more when they are installed.'''
 
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.0,)"
+versionRange="[26.1.2.130,)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
 modId="minecraft"
 type="required"
-versionRange="[1.21.1,1.21.2)"
+versionRange="[26.1.2]"
 ordering="NONE"
 side="BOTH"
 
@@ -54,5 +54,18 @@ side="BOTH"
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+# Only applied when the mod they reach into is installed.
 [[mixins]]
-config="${mod_id}.create.mixins.json"
+config="${mod_id}.thaumaturge.mixins.json"
+requiredMods=["thaumaturge"]
+
+[[mixins]]
+config="${mod_id}.neovitae.mixins.json"
+requiredMods=["neovitae"]
+
+[[dependencies.${mod_id}]]
+modId="neovitae"
+type="optional"
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"

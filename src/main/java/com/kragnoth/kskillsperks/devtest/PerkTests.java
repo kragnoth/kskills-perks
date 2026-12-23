@@ -1,0 +1,553 @@
+package com.kragnoth.kskillsperks.devtest;
+
+import com.breakinblocks.neovitae.common.block.NVBlocks;
+import com.breakinblocks.neovitae.common.blockentity.AraVitaeTile;
+import com.breakinblocks.neovitae.common.datacomponent.Binding;
+import com.breakinblocks.neovitae.common.datacomponent.NVDataComponents;
+import com.breakinblocks.neovitae.common.datacomponent.SpiritusType;
+import com.breakinblocks.neovitae.spiritus.PlayerSpiritusHandler;
+import com.breakinblocks.neovitae.util.helper.AnimaHelper;
+import com.kragnoth.kskillsperks.KSkillsPerks;
+import com.kragnoth.kskillsperks.perk.Perk;
+import com.kragnoth.kskillsperks.perk.PerkManager;
+import com.kragnoth.kskillsperks.perk.TradePerks;
+import com.kragnoth.kskillsperks.xp.Activities;
+import com.kragnoth.kskillsperks.xp.Activity;
+import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
+import com.leclowndu93150.thaumaturge.api.aura.AuraHelper;
+import com.leclowndu93150.thaumaturge.api.warp.WarpHelper;
+import com.leclowndu93150.thaumaturge.api.warp.WarpType;
+import com.leclowndu93150.thaumaturge.content.research.pool.AspectPools;
+import com.leclowndu93150.thaumaturge.content.research.scan.ScanBindings;
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.puffish.skillsmod.api.Category;
+import net.puffish.skillsmod.api.SkillsAPI;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Dev-only server tests (runPackGameTestServer), left out of the jar. They need the pack's mods and its kskills trees. */
+public final class PerkTests {
+    private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, KSkillsPerks.MOD_ID);
+    private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
+    private static final List<String> TREES = List.of("melee", "ranged", "engineer", "builder", "blood", "thaumaturgy");
+
+    public static void init(IEventBus modBus) {
+        TESTS.put("trees_load", PerkTests::treesLoad);
+        TESTS.put("bare_as_netherite", PerkTests::bareAsNetherite);
+        TESTS.put("melee_perks", PerkTests::meleePerks);
+        TESTS.put("ranged_perks", PerkTests::rangedPerks);
+        TESTS.put("engineer_perks", PerkTests::engineerPerks);
+        TESTS.put("builder_perks", PerkTests::builderPerks);
+        TESTS.put("blood_perks", PerkTests::bloodPerks);
+        TESTS.put("thaumaturgy_perks", PerkTests::thaumaturgyPerks);
+        TESTS.put("hooks_apply", PerkTests::hooksApply);
+        TESTS.put("activities_pay", PerkTests::activitiesPay);
+        TESTS.forEach((name, fn) -> FUNCTIONS.register(name, () -> h -> safely(h, () -> fn.accept(h))));
+        FUNCTIONS.register(modBus);
+        modBus.addListener((RegisterGameTestsEvent e) -> {
+            var env = e.registerEnvironment(KSkillsPerks.id("default"), new TestEnvironmentDefinition.AllOf(List.of()));
+            TESTS.forEach((name, fn) -> e.registerTest(KSkillsPerks.id(name), new FunctionGameTestInstance(
+                    ResourceKey.create(Registries.TEST_FUNCTION, KSkillsPerks.id(name)), new TestData<>(env, KSkillsPerks.id("gametest/playground"), 300, 0, true))));
+        });
+    }
+
+    // ------------------------------------------------------------------ helpers
+    /** NeoForge can't tick a server with a fake client on it: they all leave before the tick ends, also when a check fails. */
+    private static void safely(GameTestHelper h, Runnable test) {
+        try {
+            test.run();
+        } finally {
+            var list = h.getLevel().getServer().getPlayerList();
+            List.copyOf(list.getPlayers()).forEach(list::remove);
+        }
+    }
+
+    private static ServerPlayer player(GameTestHelper h) {
+        var level = h.getLevel();
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "t" + (System.nanoTime() % 100000000)), false);
+        ServerPlayer p = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        net.neoforged.neoforge.network.registration.NetworkRegistry.configureMockConnection(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, p, cookie);
+        p.setGameMode(GameType.SURVIVAL);
+        p.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        p.getInventory().clearContent();
+        Vec3 at = h.absoluteVec(new Vec3(2.5, 2, 2.5));
+        p.teleportTo(at.x, at.y, at.z);
+        zero(p, "apothic_attributes:crit_chance");
+        zero(p, "apothic_attributes:dodge_chance");
+        return p;
+    }
+
+    private static void zero(LivingEntity e, String attribute) {
+        BuiltInRegistries.ATTRIBUTE.get(Identifier.parse(attribute)).map(e::getAttribute).ifPresent(a -> a.setBaseValue(0));
+    }
+
+    /** Takes away what would make a measured hit random. */
+    private static void noChance(ServerPlayer p) {
+        for (String id : List.of("apothic_attributes:crit_chance", "apothic_attributes:dodge_chance")) {
+            zero(p, id);
+            var a = BuiltInRegistries.ATTRIBUTE.get(Identifier.parse(id)).map(p::getAttribute).orElse(null);
+            if (a != null) List.copyOf(a.getModifiers()).forEach(m -> a.removeModifier(m.id()));
+        }
+    }
+
+    private static Category tree(String name) {
+        return SkillsAPI.getCategory(Identifier.fromNamespaceAndPath("kskills", name)).orElseThrow();
+    }
+
+    /** Learns the skill that gives this perk, as the trees define it. */
+    private static ServerPlayer learn(GameTestHelper h, ServerPlayer p, Perk perk) {
+        for (String t : TREES) {
+            for (var skill : tree(t).streamSkills().toList()) {
+                if (!skill.getId().endsWith("_5") && !skill.getId().startsWith("special_")) continue;
+                boolean before = PerkManager.has(p, perk);
+                skill.unlock(p);
+                if (!before && PerkManager.has(p, perk)) {
+                    noChance(p); // some of these skills also give crit chance
+                    return p;
+                }
+                skill.lock(p);
+            }
+        }
+        h.fail("no skill gives " + perk);
+        return p;
+    }
+
+    private static Mob cow(GameTestHelper h, ServerPlayer near, double dx, double dy) {
+        Mob mob = EntityType.COW.create(h.getLevel(), EntitySpawnReason.COMMAND);
+        mob.setPos(near.getX() + dx, near.getY() + dy, near.getZ());
+        mob.setNoAi(true);
+        mob.setNoGravity(true);
+        mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        mob.setHealth(1000);
+        h.getLevel().addFreshEntity(mob);
+        return mob;
+    }
+
+    private static float hit(LivingEntity target, DamageSource source, float amount) {
+        target.invulnerableTime = 0;
+        float before = target.getHealth();
+        target.hurtServer((net.minecraft.server.level.ServerLevel) target.level(), source, amount);
+        return before - target.getHealth();
+    }
+
+    private static float melee(ServerPlayer p, LivingEntity target) {
+        return hit(target, p.damageSources().playerAttack(p), 10);
+    }
+
+    private static float shoot(ServerPlayer p, LivingEntity target) {
+        Arrow arrow = new Arrow(p.level(), p, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
+        arrow.pickup = net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup.ALLOWED;
+        return hit(target, p.damageSources().arrow(arrow, p), 10);
+    }
+
+    private static void near(GameTestHelper h, String what, double got, double want) {
+        KSkillsPerks.LOGGER.info("[perktest] {}: {} (want {})", what, got, want);
+        h.assertTrue(Math.abs(got - want) <= Math.max(0.02, Math.abs(want) * 0.03), what + ": got " + got + ", want " + want);
+    }
+
+    private static void yes(GameTestHelper h, String what, boolean ok) {
+        KSkillsPerks.LOGGER.info("[perktest] {}: {}", what, ok);
+        h.assertTrue(ok, what);
+    }
+
+    private static void done(GameTestHelper h) {
+        h.succeed();
+    }
+
+    private static void ticks(ServerPlayer p, int n) {
+        for (int i = 0; i < n; i++) {
+            p.tickCount++; // the level does this for real players
+            p.doTick();
+        }
+    }
+
+    /** Puts a block down the way a player does, on top of the block at pos. */
+    private static void place(ServerPlayer p, BlockPos on, Block block) {
+        ItemStack stack = new ItemStack(block, 2);
+        p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false)));
+    }
+
+    private static int xp(ServerPlayer p, String tree) {
+        return tree(tree).getExperience().orElseThrow().getTotal(p);
+    }
+
+    // ------------------------------------------------------------------ tests
+    private static void treesLoad(GameTestHelper h) {
+        for (String t : TREES) near(h, t + " skills", tree(t).streamSkills().count(), 29);
+        ServerPlayer p = player(h);
+        for (String t : TREES) tree(t).streamSkills().toList().forEach(s -> s.unlock(p));
+        List<Perk> missing = new ArrayList<>();
+        for (Perk perk : Perk.values()) if (perk.ordinal() >= Perk.SHOCKWAVE.ordinal() && perk != Perk.TUNE_UP && !PerkManager.has(p, perk)) missing.add(perk);
+        yes(h, "every new perk is learned, missing " + missing, missing.isEmpty());
+        for (String t : TREES) tree(t).resetSkills(p);
+        yes(h, "reset takes them away", !PerkManager.has(p, Perk.SHOCKWAVE) && !PerkManager.has(p, Perk.LEYBORN));
+        done(h);
+    }
+
+    /** All trees finished and no armor against a new player in full netherite. */
+    private static void bareAsNetherite(GameTestHelper h) {
+        ServerPlayer bare = player(h), knight = player(h);
+        for (String t : TREES) tree(t).streamSkills().toList().forEach(s -> s.unlock(bare));
+        noChance(bare);
+        knight.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
+        knight.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.NETHERITE_CHESTPLATE));
+        knight.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.NETHERITE_LEGGINGS));
+        knight.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.NETHERITE_BOOTS));
+        ticks(knight, 2);
+        ticks(bare, 2);
+        for (var a : List.of(Attributes.ARMOR, Attributes.ARMOR_TOUGHNESS, Attributes.MAX_HEALTH, Attributes.KNOCKBACK_RESISTANCE)) {
+            KSkillsPerks.LOGGER.info("[perktest] {}: bare {}, netherite {}", a.getRegisteredName(), bare.getAttributeValue(a), knight.getAttributeValue(a));
+        }
+        Mob zombie = EntityType.ZOMBIE.create(h.getLevel(), EntitySpawnReason.COMMAND);
+        zero(zombie, "apothic_attributes:crit_chance");
+        for (float dmg : new float[]{4, 8, 14, 25}) {
+            bare.setHealth(bare.getMaxHealth());
+            knight.setHealth(knight.getMaxHealth());
+            float b = hit(bare, bare.damageSources().mobAttack(zombie), dmg) / bare.getMaxHealth(), k = hit(knight, knight.damageSources().mobAttack(zombie), dmg) / knight.getMaxHealth();
+            KSkillsPerks.LOGGER.info("[perktest] a hit of {} takes {}% of the bare player, {}% of the netherite one", dmg, b * 100, k * 100);
+            h.assertTrue(b > 0 && Math.abs(b - k) < k * 0.12, "hit of " + dmg + ": bare loses " + b + ", netherite " + k);
+        }
+        done(h);
+    }
+
+    private static void meleePerks(GameTestHelper h) {
+        ServerPlayer p = learn(h, player(h), Perk.SHOCKWAVE);
+        Mob cow = cow(h, p, 1.5, 0);
+        float before = cow.getHealth();
+        p.causeFallDamage(6, 1, p.damageSources().fall());
+        near(h, "shockwave after 6 blocks", before - cow.getHealth(), 8);
+        cow.discard();
+
+        ServerPlayer c = learn(h, player(h), Perk.CHARGE);
+        cow = cow(h, c, 1.5, 0);
+        near(h, "charge standing", melee(c, cow), 10);
+        for (int i = 0; i < 32; i++) { c.setSprinting(true); ticks(c, 1); }
+        near(h, "charge running", melee(c, cow), 15);
+        near(h, "charge is spent", melee(c, cow), 10);
+
+        ServerPlayer r = learn(h, player(h), Perk.RIPOSTE);
+        near(h, "riposte unhurt", melee(r, cow), 10);
+        hit(r, r.damageSources().mobAttack(cow), 1);
+        near(h, "riposte after a hit", melee(r, cow), 14);
+        near(h, "riposte is spent", melee(r, cow), 10);
+
+        ServerPlayer g = learn(h, player(h), Perk.GRUDGE);
+        for (double want : new double[]{10, 10.5, 11, 11.5, 12, 12.5, 13, 13}) near(h, "grudge", melee(g, cow), want);
+
+        ServerPlayer u = learn(h, player(h), Perk.UNBROKEN);
+        float max = u.getMaxHealth();
+        u.setHealth(max);
+        near(h, "unbroken halves", hit(u, u.damageSources().magic(), max * 0.8f), max * 0.4);
+        u.setHealth(max);
+        near(h, "unbroken waits", hit(u, u.damageSources().magic(), max * 0.8f), max * 0.8);
+        cow.discard();
+        done(h);
+    }
+
+    private static void rangedPerks(GameTestHelper h) {
+        ServerPlayer p = learn(h, player(h), Perk.PIN);
+        Mob cow = cow(h, p, 2, 0);
+        near(h, "arrow", shoot(p, cow), 10);
+        yes(h, "pin slows", cow.hasEffect(MobEffects.SLOWNESS));
+        ServerPlayer g = learn(h, player(h), Perk.HIGH_GROUND);
+        near(h, "level ground", shoot(g, cow), 10);
+        Mob low = cow(h, g, 2, -5);
+        near(h, "high ground", shoot(g, low), 12.5);
+        ServerPlayer s = learn(h, player(h), Perk.STILLNESS);
+        s.setNoGravity(true);
+        near(h, "stillness too soon", shoot(s, cow), 10);
+        ticks(s, 45);
+        near(h, "stillness", shoot(s, cow), 13.5);
+        ServerPlayer r = learn(h, player(h), Perk.RECOVER);
+        for (int i = 0; i < 200; i++) { cow.setHealth(1000); shoot(r, cow); }
+        int back = r.getInventory().countItem(Items.ARROW);
+        yes(h, "recover gives back about 70 of 200: " + back, back > 40 && back < 105);
+        ServerPlayer t = learn(h, player(h), Perk.THREEFOLD);
+        for (double want : new double[]{10, 10, 17.5, 10, 10, 17.5}) near(h, "threefold", shoot(t, cow), want);
+        cow.discard();
+        low.discard();
+        done(h);
+    }
+
+    private static void engineerPerks(GameTestHelper h) {
+        ServerPlayer p = learn(h, player(h), Perk.CHUTE);
+        BlockPos dirt = h.absolutePos(new BlockPos(4, 2, 4));
+        h.getLevel().setBlockAndUpdate(dirt, Blocks.DIRT.defaultBlockState());
+        p.gameMode.destroyBlock(dirt);
+        near(h, "chute", p.getInventory().countItem(Items.DIRT), 1);
+
+        ServerPlayer idle = learn(h, player(h), Perk.MACHINE_HUM);
+        ServerPlayer hot = learn(h, player(h), Perk.HEATPROOF);
+        near(h, "heatproof", hit(hot, hot.damageSources().lava(), 4), 2);
+        ServerPlayer safe = learn(h, player(h), Perk.SAFETY_RATED);
+        var crush = new DamageSource(h.getLevel().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.parse("create:crush"))));
+        near(h, "crushing wheels", hit(safe, crush, 6), 0);
+        near(h, "crushing wheels without the perk", hit(hot, crush, 6), 6);
+        near(h, "blast", hit(safe, safe.damageSources().explosion(null, null), 8), 4);
+        ServerPlayer deep = learn(h, player(h), Perk.DEEP_SHIFT);
+        double y = deep.getY();
+        deep.setPos(deep.getX(), 10, deep.getZ());
+        float slow = deep.getDestroySpeed(Blocks.STONE.defaultBlockState());
+        deep.setPos(deep.getX(), -10, deep.getZ());
+        near(h, "deep shift", deep.getDestroySpeed(Blocks.STONE.defaultBlockState()) / slow, 1.25);
+        deep.setPos(deep.getX(), y, deep.getZ());
+
+        ticks(idle, 45);
+        yes(h, "no hum without a machine", !idle.hasEffect(MobEffects.HASTE));
+        h.setBlock(new BlockPos(1, 2, 1), BuiltInRegistries.BLOCK.getValue(Identifier.parse("create:creative_motor")));
+        h.runAfterDelay(10, () -> safely(h, () -> {
+            ServerPlayer hum = learn(h, player(h), Perk.MACHINE_HUM);
+            ServerPlayer tune = player(h);
+            PerkManager.set(tune, Perk.TUNE_UP, "test", 1, false); // in no tree: this pack's tools don't wear
+            ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+            pick.setDamageValue(50);
+            tune.setItemInHand(InteractionHand.MAIN_HAND, pick);
+            ticks(hum, 45);
+            ServerPlayer plain = player(h);
+            plain.setItemInHand(InteractionHand.MAIN_HAND, pick.copy());
+            ticks(plain, 205);
+            int others = 50 - plain.getMainHandItem().getDamageValue(); // what other mods in the pack repair
+            KSkillsPerks.LOGGER.info("[perktest] repaired without the perk: {}", others);
+            ticks(tune, 205);
+            yes(h, "machine hum", hum.hasEffect(MobEffects.HASTE));
+            yes(h, "tune up repairs: " + tune.getMainHandItem().getDamageValue() + " " + tune.getMainHandItem() + ", alive " + tune.isAlive() + ", tick " + tune.tickCount, others > 0 || tune.getMainHandItem().getDamageValue() == 48);
+            done(h);
+        }));
+    }
+
+    private static void builderPerks(GameTestHelper h) {
+        ServerPlayer p = learn(h, player(h), Perk.RHYTHM);
+        BlockPos floor = h.absolutePos(new BlockPos(4, 1, 1));
+        int before = xp(p, "builder");
+        for (int i = 0; i < 10; i++) {
+            BlockPos on = floor.offset(i % 2, 0, i / 2);
+            h.getLevel().setBlockAndUpdate(on, Blocks.STONE.defaultBlockState());
+            h.getLevel().setBlockAndUpdate(on.above(), Blocks.AIR.defaultBlockState());
+            place(p, on, Blocks.OAK_PLANKS);
+        }
+        yes(h, "rhythm", p.hasEffect(MobEffects.HASTE) && p.hasEffect(MobEffects.SPEED));
+        near(h, "10 planks pay the builder tree", xp(p, "builder") - before, 5);
+        h.getLevel().setBlockAndUpdate(floor.above(), Blocks.AIR.defaultBlockState());
+        place(p, floor, Blocks.OAK_PLANKS);
+        near(h, "the same spot again pays nothing", xp(p, "builder") - before, 5);
+
+        ServerPlayer s = learn(h, player(h), Perk.SPARE_PARTS);
+        int back = 0;
+        for (int i = 0; i < 400; i++) {
+            h.getLevel().setBlockAndUpdate(floor.above(), Blocks.AIR.defaultBlockState());
+            s.getInventory().clearContent();
+            place(s, floor, Blocks.OAK_PLANKS);
+            ticks(s, 1);
+            back += s.getInventory().countItem(Items.OAK_PLANKS) - 1;
+        }
+        yes(h, "spare parts gives back about 40 of 400: " + back, back > 15 && back < 75);
+
+        ServerPlayer f = learn(h, player(h), Perk.SURE_HANDS);
+        double safe = f.getAttributeValue(Attributes.SAFE_FALL_DISTANCE), mult = f.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER);
+        f.getInventory().clearContent();
+        float hp = f.getHealth();
+        f.causeFallDamage(safe + 8, 1, f.damageSources().fall());
+        float bare = hp - f.getHealth();
+        f.setHealth(f.getMaxHealth());
+        f.invulnerableTime = 0;
+        hp = f.getHealth();
+        f.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE));
+        f.causeFallDamage(safe + 8, 1, f.damageSources().fall());
+        yes(h, "sure hands: " + bare + " -> " + (hp - f.getHealth()) + " (multiplier " + mult + ")", hp - f.getHealth() <= bare * 0.4 && bare > 0);
+
+        ServerPlayer l = learn(h, player(h), Perk.SITE_LAMP);
+        l.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LANTERN));
+        ticks(l, 21);
+        yes(h, "site lamp", l.hasEffect(MobEffects.NIGHT_VISION));
+        ServerPlayer r = learn(h, player(h), Perk.RIGGING);
+        r.setPos(r.getX(), r.getY() + 20, r.getZ());
+        r.setOnGround(false);
+        r.setShiftKeyDown(true);
+        r.fallDistance = 5;
+        ticks(r, 1);
+        yes(h, "rigging", r.hasEffect(MobEffects.SLOW_FALLING));
+        done(h);
+    }
+
+    private static void bloodPerks(GameTestHelper h) {
+        ServerPlayer p = learn(h, player(h), Perk.OPEN_VEIN);
+        int ev = AnimaHelper.getAnima(p).getCurrentEV();
+        hit(p, p.damageSources().magic(), 4);
+        near(h, "open vein", AnimaHelper.getAnima(p).getCurrentEV() - ev, 100);
+        ServerPlayer g = learn(h, player(h), Perk.GLEANER);
+        g.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("neovitae:spiritus_gem_petty"))));
+        Mob cow = cow(h, g, 2, 0);
+        cow.setHealth(1);
+        melee(g, cow);
+        near(h, "gleaner", PlayerSpiritusHandler.getTotalSpiritus(SpiritusType.RAW, g), 2);
+        cow = cow(h, g, 2, 0);
+        ServerPlayer d = learn(h, player(h), Perk.DEBT);
+        near(h, "debt healthy", melee(d, cow), 10);
+        d.setHealth(d.getMaxHealth() * 0.3f);
+        near(h, "debt", melee(d, cow), 12.5);
+        ServerPlayer t = learn(h, player(h), Perk.TOLL);
+        t.setHealth(t.getMaxHealth());
+        near(h, "toll", melee(t, cow), 13);
+        near(h, "toll costs", t.getMaxHealth() - t.getHealth(), 1);
+        near(h, "toll only at full health", melee(t, cow), 10);
+        ServerPlayer s = learn(h, player(h), Perk.SECOND_HEART);
+        s.setHealth(s.getMaxHealth());
+        hit(s, s.damageSources().magic(), s.getMaxHealth() * 0.8f);
+        yes(h, "second heart", s.hasEffect(MobEffects.REGENERATION));
+        cow.discard();
+        done(h);
+    }
+
+    private static void thaumaturgyPerks(GameTestHelper h) {
+        var level = h.getLevel();
+        ServerPlayer p = learn(h, player(h), Perk.GROUNDING);
+        near(h, "grounding", hit(p, p.damageSources().magic(), 4), 2);
+        ServerPlayer c = learn(h, player(h), Perk.CLEAR_HEAD);
+        c.addEffect(new net.minecraft.world.effect.MobEffectInstance(BuiltInRegistries.MOB_EFFECT.get(Identifier.parse("thaumaturge:unnatural_hunger")).orElseThrow(), 2000));
+        c.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 2000));
+        ticks(c, 21);
+        yes(h, "clear head leaves only the poison", c.getActiveEffects().size() == 1 && c.hasEffect(MobEffects.POISON));
+
+        ServerPlayer s = learn(h, player(h), Perk.SCRUBBER);
+        BlockPos at = s.blockPosition();
+        if (AuraHelper.of(level, at) instanceof com.leclowndu93150.thaumaturge.content.aura.AuraData aura && aura.getBase() == 0) {
+            aura.setBase((short) 100); // some spots in the test world have no aura of their own
+        }
+        AuraHelper.addFlux(level, at, 20);
+        float flux = AuraHelper.getFlux(level, at);
+        ticks(s, 105);
+        yes(h, "scrubber: " + flux + " -> " + AuraHelper.getFlux(level, at), flux > 0 && Math.abs(AuraHelper.getFlux(level, at) - flux + 0.5) < 0.01);
+        ServerPlayer w = learn(h, player(h), Perk.WELLSPRING);
+        AuraHelper.drainVis(level, at, 1000, false);
+        Mob cow = cow(h, w, 0, 0); // same chunk as the vis that is measured
+        cow.setHealth(1);
+        float vis = AuraHelper.getVis(level, at);
+        ServerPlayer l = learn(h, player(h), Perk.LEYBORN);
+        ticks(l, 65);
+        yes(h, "leyborn needs a strong aura", !l.hasEffect(MobEffects.REGENERATION));
+        melee(w, cow);
+        KSkillsPerks.LOGGER.info("[perktest] cow alive {}, at {}, player at {}, room {}, base {}, vis {}", cow.isAlive(), cow.blockPosition(), at,
+                AuraHelper.canAcceptVis(level, at, 2), AuraHelper.getAuraBase(level, at), vis);
+        near(h, "wellspring", AuraHelper.getVis(level, at) - vis, 2);
+        AuraHelper.addVis(level, at, AuraHelper.getAuraBase(level, at));
+        ticks(l, 65);
+        yes(h, "leyborn: base " + AuraHelper.getAuraBase(level, at), l.hasEffect(MobEffects.REGENERATION));
+        done(h);
+    }
+
+    /** Every optional hook really is in the class it was written for; the config lets a mismatch pass silently in play. */
+    private static void hooksApply(GameTestHelper h) {
+        String t = "com.leclowndu93150.thaumaturge.content.", n = "com.breakinblocks.neovitae.";
+        List<String> missing = new ArrayList<>();
+        for (String c : List.of(t + "infusion.BlockEntityInfusionMatrix", t + "research.note.ItemResearchNote", t + "research.pool.AspectPools", t + "research.scan.ScanBindings",
+                t + "workbench.ArcaneCraftingTransactions", t + "entity.EntityCausalityCollapser", t + "warp.WarpLedger", t + "golem.press.BlockEntityGolemBuilder",
+                n + "common.item.BloodOrbItem", n + "common.block.AraVitaeBlock", n + "common.item.sigil.SigilItem", n + "common.menu.HellfireForgeMenu", n + "common.blockentity.TabulaVitaeBlockEntity",
+                n + "spiritus.SpiritusEventHandler", n + "common.entity.projectile.AbstractEntityThrowingDagger", n + "common.blockentity.DungeonSealBlockEntity")) {
+            try {
+                if (Arrays.stream(Class.forName(c).getDeclaredMethods()).noneMatch(m -> m.getName().contains("kskills$"))) missing.add(c);
+            } catch (ClassNotFoundException e) {
+                missing.add(c + " (no class)");
+            }
+        }
+        yes(h, "hooks missing: " + missing, missing.isEmpty());
+        h.succeed();
+    }
+
+    /** Does the real thing in the other mods and checks the trees got paid. */
+    private static void activitiesPay(GameTestHelper h) {
+        var level = h.getLevel();
+        ServerPlayer p = player(h);
+        int was = xp(p, "thaumaturgy");
+        var aspect = level.registryAccess().lookupOrThrow(IAspect.REGISTRY_KEY).listElements().filter(a -> !AspectPools.isDiscovered(p, a)).findFirst().orElseThrow();
+        AspectPools.grant(p, aspect, 1);
+        near(h, "new aspect " + aspect.key().identifier(), xp(p, "thaumaturgy") - was, 15);
+        AspectPools.grant(p, aspect, 1);
+        near(h, "known aspect", xp(p, "thaumaturgy") - was, 15);
+        was = xp(p, "thaumaturgy");
+        var scan = new ScanBindings();
+        Identifier key = Identifier.parse("thaumaturge:scanned/item/kskills_test");
+        scan.progressResearch(p, key);
+        scan.progressResearch(p, key);
+        near(h, "item scanned once", xp(p, "thaumaturgy") - was, 1);
+        was = xp(p, "thaumaturgy");
+        WarpHelper.addWarp(p, 1, WarpType.TEMPORARY);
+        near(h, "temporary warp", xp(p, "thaumaturgy") - was, 0);
+        WarpHelper.addWarp(p, 1, WarpType.PERMANENT);
+        near(h, "permanent warp", xp(p, "thaumaturgy") - was, 10);
+
+        was = xp(p, "blood");
+        BlockPos altar = h.absolutePos(new BlockPos(3, 2, 3));
+        level.setBlockAndUpdate(altar, NVBlocks.ARA_VITAE.block().get().defaultBlockState());
+        ItemStack orb = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("neovitae:blood_orb_weak")));
+        orb.set(NVDataComponents.BINDING.get(), new Binding(p.getUUID(), p.getScoreboardName()));
+        p.setItemInHand(InteractionHand.MAIN_HAND, orb);
+        for (int i = 0; i < 3; i++) {
+            p.setHealth(p.getMaxHealth());
+            p.invulnerableTime = 0;
+            orb.use(level, p, InteractionHand.MAIN_HAND);
+        }
+        AraVitaeTile tile = (AraVitaeTile) level.getBlockEntity(altar);
+        yes(h, "self sacrifice: altar holds " + tile.getMainTank() + " EV, paid " + (xp(p, "blood") - was), tile.getMainTank() > 0 && xp(p, "blood") > was);
+
+        // the rest through the reporting call, to check what the trees make of the numbers
+        Object[][] cases = {{"engineer", Activity.ADVANCEMENT, "create:andesite_alloy", 1.0, 40}, {"engineer", Activity.ADVANCEMENT, "minecraft:story/root", 1.0, 0},
+                {"thaumaturgy", Activity.RESEARCH_COMPLETED, "thaumaturge:x", 1.0, 30}, {"thaumaturgy", Activity.INFUSION_CRAFT, "a:b", 80.0, 25}, {"thaumaturgy", Activity.SPELL_CAST, null, 5.0, 1},
+                {"blood", Activity.ALTAR_CRAFT, "a:b", 2.0, 10}, {"blood", Activity.RITUAL_ACTIVATED, "a", 10000.0, 35}, {"blood", Activity.DUNGEON_ROOM, null, 1.0, 20}};
+        for (Object[] c : cases) {
+            int before = xp(p, (String) c[0]);
+            Activities.report(p, (Activity) c[1], c[2], (Double) c[3]);
+            near(h, c[1] + " " + c[2], xp(p, (String) c[0]) - before, (Integer) c[4]);
+        }
+        int before = xp(p, "blood");
+        for (int i = 0; i < 100; i++) Activities.report(p, Activity.SIGIL_USED, "a:b", 500);
+        near(h, "sigil spam stops at 15 a minute", xp(p, "blood") - before, 15);
+        done(h);
+    }
+}

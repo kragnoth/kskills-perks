@@ -13,43 +13,45 @@ public final class PerksConfig {
 
     public static final ModConfigSpec SPEC;
 
-    // Hollow (1.2.0, Gearwright's Hollow endgame)
-    public static final Val<Boolean> HOLLOW_ENABLED;
-    public static final Val<String> HOLLOW_VISION;
-    public static final Val<String> HOLLOW_VISION_TAG;
-    public static final Val<List<? extends Double>> TAKEN_BY_TIER;
-    public static final Val<Double> TAKEN_PER_DAY;
-    public static final Val<Double> TAKEN_CAP;
-    public static final Val<Integer> TAKEN_RADIUS;
-    public static final Val<String> RESIDUE_ITEM;
-    public static final Val<String> DISTILLED_ITEM;
-    public static final Val<List<? extends String>> RESIDUE_BLOCKS;
-    public static final Val<List<? extends Double>> RESIDUE_BLOCK_CHANCE;
-    public static final Val<List<? extends Double>> RESIDUE_UNDEAD_CHANCE;
-    public static final Val<String> REVENANT;
-    public static final Val<Double> DISTILLED_UNDEAD;
-    public static final Val<Double> DISTILLED_REVENANT;
-    public static final Val<Double> DISTILLED_BLOCK;
-    public static final Val<Double> LOCKED_UNIQUE_CHANCE;
-    public static final Val<List<? extends String>> LOCKED_UNIQUES;
-    public static final Val<String> HOLLOWED_SET;
-
-    // World generation (1.3.0)
-    public static final Val<List<? extends String>> NETHER_BIOME_SWAPS;
-
-    // Corruption visions (1.5.0): Thaumaturge / NeoVitae progression drives Wasteland Vision locks. Off by default.
-    public static final Val<Boolean> CV_ENABLED;
-    public static final Val<Integer> CV_INTERVAL;
-    public static final Val<String> CV_THAUMIC_VISION;
-    public static final Val<Double> CV_THAUMIC_ON;
-    public static final Val<Double> CV_THAUMIC_OFF;
-    public static final Val<Double> CV_FLUX_BOOST;
-    public static final Val<Double> CV_FLUX_MIN_WARP;
-    public static final Val<String> CV_VITAE_VISION;
-    public static final Val<Double> CV_VITAE_ON;
-    public static final Val<Double> CV_VITAE_OFF;
-    public static final Val<Boolean> CF_ENABLED;
-    public static final Val<List<? extends String>> CF_RECIPES;
+    // 2.0.0
+    public static final Val<Double> SHOCKWAVE_FALL;
+    public static final Val<Double> SHOCKWAVE_RADIUS;
+    public static final Val<Double> SHOCKWAVE_MAX_DAMAGE;
+    public static final Val<Double> CHARGE_BONUS;
+    public static final Val<Integer> CHARGE_TICKS;
+    public static final Val<Double> RIPOSTE_BONUS;
+    public static final Val<Integer> RIPOSTE_TICKS;
+    public static final Val<Double> GRUDGE_PER_HIT;
+    public static final Val<Double> GRUDGE_MAX;
+    public static final Val<Integer> UNBROKEN_COOLDOWN;
+    public static final Val<Integer> PIN_TICKS;
+    public static final Val<Double> HIGH_GROUND_BLOCKS;
+    public static final Val<Double> HIGH_GROUND_BONUS;
+    public static final Val<Integer> STILL_TICKS;
+    public static final Val<Double> STILL_BONUS;
+    public static final Val<Double> RECOVER_CHANCE;
+    public static final Val<Double> THREEFOLD_BONUS;
+    public static final Val<Integer> HUM_RADIUS;
+    public static final Val<Double> DEEP_SHIFT_BONUS;
+    public static final Val<Double> HEATPROOF_REDUCTION;
+    public static final Val<Integer> TUNE_UP_POINTS;
+    public static final Val<Double> SAFETY_BLAST_REDUCTION;
+    public static final Val<Double> SPARE_CHANCE;
+    public static final Val<Integer> RHYTHM_BLOCKS;
+    public static final Val<Double> SURE_HANDS_REDUCTION;
+    public static final Val<Integer> OPEN_VEIN_EV;
+    public static final Val<Integer> OPEN_VEIN_CAP;
+    public static final Val<Double> GLEANER_SPIRITUS;
+    public static final Val<Double> DEBT_BONUS;
+    public static final Val<Double> DEBT_BELOW;
+    public static final Val<Double> TOLL_BONUS;
+    public static final Val<Double> TOLL_COST;
+    public static final Val<Double> SECOND_HEART_BELOW;
+    public static final Val<Integer> SECOND_HEART_COOLDOWN;
+    public static final Val<Double> SCRUBBER_FLUX;
+    public static final Val<Double> GROUNDING_REDUCTION;
+    public static final Val<Double> WELLSPRING_VIS;
+    public static final Val<Double> LEYBORN_VIS;
 
     // Bulwark
     public static final Val<Integer> LAST_STAND_COOLDOWN;
@@ -181,70 +183,60 @@ public final class PerksConfig {
         CAREFUL_HANDS_SAVE = new Val<>(b.comment("Chance per durability point that tools take no wear").defineInRange("careful_hands_save", 0.4, 0.0, 1.0));
         b.pop();
 
-        b.comment("The Hollow (Gearwright's Hollow endgame). Residue tier 1-4 comes from quests (tags gh_residue_<n>), 5 = Hollowed.")
-                .push("hollow");
-        HOLLOW_ENABLED = new Val<>(b.define("enabled", true));
-        HOLLOW_VISION = new Val<>(b.comment("Wasteland Vision vision a Hollowed player is held in").define("vision", "occult_foundry"));
-        HOLLOW_VISION_TAG = new Val<>(b.comment("Tag Wasteland Vision gives players who see that vision").define("vision_tag", "wv_occult_foundry"));
-        TAKEN_BY_TIER = new Val<>(b.comment("Chance a friendly/neutral spawn near the player is 'taken' (turns hostile), residue tiers 1-5")
-                .defineList("taken_by_tier", List.of(0.02, 0.05, 0.08, 0.12, 0.15), () -> 0.0, o -> o instanceof Double));
-        TAKEN_PER_DAY = new Val<>(b.comment("Added per in-game day held after the Hollow").defineInRange("taken_per_day_held", 0.03, 0.0, 1.0));
-        TAKEN_CAP = new Val<>(b.defineInRange("taken_cap", 0.5, 0.0, 1.0));
-        TAKEN_RADIUS = new Val<>(b.defineInRange("taken_radius", 48, 8, 256));
-        RESIDUE_ITEM = new Val<>(b.define("residue_item", "gearwrights:foundry_residue"));
-        DISTILLED_ITEM = new Val<>(b.define("distilled_item", "gearwrights:distilled_residue"));
-        RESIDUE_BLOCKS = new Val<>(b.defineListAllowEmpty("residue_blocks", List.of("minecraft:deepslate", "minecraft:cobbled_deepslate"),
-                () -> "", o -> o instanceof String));
-        RESIDUE_BLOCK_CHANCE = new Val<>(b.comment("Residue chance per residue block mined, tiers 1-5 (only while seeing the vision)")
-                .defineList("residue_block_chance", List.of(0.005, 0.01, 0.02, 0.03, 0.03), () -> 0.0, o -> o instanceof Double));
-        RESIDUE_UNDEAD_CHANCE = new Val<>(b.comment("Residue chance per undead killed, tiers 1-5")
-                .defineList("residue_undead_chance", List.of(0.02, 0.04, 0.06, 0.08, 0.08), () -> 0.0, o -> o instanceof Double));
-        REVENANT = new Val<>(b.comment("Foundry Revenant mob (overworld): 1-2 residue at tier 5").define("revenant", "incision:skeletoncultist"));
-        DISTILLED_UNDEAD = new Val<>(b.comment("Released players only").defineInRange("distilled_undead", 0.02, 0.0, 1.0));
-        DISTILLED_REVENANT = new Val<>(b.defineInRange("distilled_revenant", 0.25, 0.0, 1.0));
-        DISTILLED_BLOCK = new Val<>(b.defineInRange("distilled_block", 0.004, 0.0, 1.0));
-        LOCKED_UNIQUE_CHANCE = new Val<>(b.comment("Held players killing a revenant: chance of one of locked_uniques (Hallmarked)")
-                .defineInRange("locked_unique_chance", 0.02, 0.0, 1.0));
-        LOCKED_UNIQUES = new Val<>(b.defineListAllowEmpty("locked_uniques", List.of("revenants_shroud", "kiln_hook", "hollow_bell"),
-                () -> "", o -> o instanceof String));
-        HOLLOWED_SET = new Val<>(b.comment("Hallmarked set whose pieces (and the locked uniques) go cold on released players")
-                .define("hollowed_set", "hallmarked.set.hollowed"));
+        b.push("melee");
+        SHOCKWAVE_FALL = new Val<>(b.comment("Blocks you must fall to cause a shockwave").defineInRange("shockwave_fall", 4.0, 1.0, 64.0));
+        SHOCKWAVE_RADIUS = new Val<>(b.defineInRange("shockwave_radius", 4.0, 1.0, 16.0));
+        SHOCKWAVE_MAX_DAMAGE = new Val<>(b.comment("Damage is 2 + blocks fallen, up to this").defineInRange("shockwave_max_damage", 12.0, 0.0, 1000.0));
+        CHARGE_BONUS = new Val<>(b.comment("Bonus on a melee hit after sprinting for charge_ticks").defineInRange("charge_bonus", 0.5, 0.0, 10.0));
+        CHARGE_TICKS = new Val<>(b.defineInRange("charge_ticks", 30, 1, 200));
+        RIPOSTE_BONUS = new Val<>(b.defineInRange("riposte_bonus", 0.4, 0.0, 10.0));
+        RIPOSTE_TICKS = new Val<>(b.comment("How long after being hit the riposte is ready").defineInRange("riposte_ticks", 60, 1, 400));
+        GRUDGE_PER_HIT = new Val<>(b.comment("Bonus per hit in a row on the same target").defineInRange("grudge_per_hit", 0.05, 0.0, 1.0));
+        GRUDGE_MAX = new Val<>(b.defineInRange("grudge_max", 0.3, 0.0, 10.0));
+        UNBROKEN_COOLDOWN = new Val<>(b.comment("Seconds").defineInRange("unbroken_cooldown", 60, 0, 3600));
         b.pop();
 
-        b.push("worldgen");
-        NETHER_BIOME_SWAPS = new Val<>(b.comment("Nether biomes to replace after other mods inject theirs, as \"from=to\".",
-                        "The replacement takes the same climate slot; only new chunks change. Empty list = off.",
-                        "Default: Incision's Eroded Yard (pillars through the roof) becomes Crimson Forest.")
-                .defineListAllowEmpty("nether_biome_swaps", List.of("incision:eroded_yard=minecraft:crimson_forest"),
-                        () -> "", o -> o instanceof String));
+        b.push("ranged");
+        PIN_TICKS = new Val<>(b.defineInRange("pin_ticks", 60, 1, 600));
+        HIGH_GROUND_BLOCKS = new Val<>(b.defineInRange("high_ground_blocks", 4.0, 0.0, 64.0));
+        HIGH_GROUND_BONUS = new Val<>(b.defineInRange("high_ground_bonus", 0.25, 0.0, 10.0));
+        STILL_TICKS = new Val<>(b.defineInRange("still_ticks", 40, 1, 400));
+        STILL_BONUS = new Val<>(b.defineInRange("still_bonus", 0.35, 0.0, 10.0));
+        RECOVER_CHANCE = new Val<>(b.defineInRange("recover_chance", 0.35, 0.0, 1.0));
+        THREEFOLD_BONUS = new Val<>(b.defineInRange("threefold_bonus", 0.75, 0.0, 10.0));
         b.pop();
 
-        b.comment("Corruption visions: Thaumaturge warp/flux and NeoVitae LP lock players into Wasteland Vision visions.",
-                "Past a level's 'on' threshold the player is locked into its vision; below 'off' the lock lifts and it switches off.",
-                "Locks set by ops (/wastelandvision lock|release) are never touched. Needs Wasteland Vision 0.24.5+.").push("corruption_visions");
-        CV_ENABLED = new Val<>(b.comment("Turn the whole feature on").define("enabled", false));
-        CV_INTERVAL = new Val<>(b.comment("Ticks between checks per player").defineInRange("interval", 60, 20, 1200));
-        CV_THAUMIC_VISION = new Val<>(b.comment("Vision folder for Thaumaturge corruption (\"\" = off)").define("thaumic_vision", "thaumic_taint"));
-        CV_THAUMIC_ON = new Val<>(b.comment("Thaumic level that switches the vision on: warp (permanent + normal + temporary) + flux boost")
-                .defineInRange("thaumic_on", 40.0, 0.0, 10000.0));
-        CV_THAUMIC_OFF = new Val<>(b.comment("Thaumic level below which it switches off again").defineInRange("thaumic_off", 25.0, 0.0, 10000.0));
-        CV_FLUX_BOOST = new Val<>(b.comment("Added to the thaumic level per 1.0 flux saturation (flux / aura base) of the player's chunk, capped at 2.0")
-                .defineInRange("flux_boost", 30.0, 0.0, 10000.0));
-        CV_FLUX_MIN_WARP = new Val<>(b.comment("Chunk flux only counts while the player's own warp is at least this (flux never triggers the vision by itself)")
-                .defineInRange("flux_min_warp", 10.0, 0.0, 10000.0));
-        CV_VITAE_VISION = new Val<>(b.comment("Vision folder for NeoVitae (\"\" = off)").define("vitae_vision", "sanguine_rot"));
-        CV_VITAE_ON = new Val<>(b.comment("Soul network LP that switches the vision on").defineInRange("vitae_on", 50000.0, 0.0, 1.0E9));
-        CV_VITAE_OFF = new Val<>(b.comment("LP below which it switches off again").defineInRange("vitae_off", 30000.0, 0.0, 1.0E9));
+        b.push("engineer");
+        HUM_RADIUS = new Val<>(b.defineInRange("hum_radius", 6, 1, 16));
+        DEEP_SHIFT_BONUS = new Val<>(b.comment("Mining speed below y 0").defineInRange("deep_shift_bonus", 0.25, 0.0, 10.0));
+        HEATPROOF_REDUCTION = new Val<>(b.defineInRange("heatproof_reduction", 0.5, 0.0, 1.0));
+        TUNE_UP_POINTS = new Val<>(b.comment("Durability repaired every 10 seconds near a turning Create machine").defineInRange("tune_up_points", 2, 0, 1000));
+        SAFETY_BLAST_REDUCTION = new Val<>(b.comment("Explosion damage Safety Rated takes off").defineInRange("safety_blast_reduction", 0.5, 0.0, 1.0));
         b.pop();
 
-        b.comment("Create machines release Thaumaturge flux into the chunk when they process listed recipes, the way",
-                "Thaumaturge's own machines do. Counted once per craft (per item for in-world/belt processing) at the machine.",
-                "Covers every Create processing machine: mixer/press in a basin, press on belt/depot/ground, crushing wheels,",
-                "millstone, saw, fans (washing/haunting/smoking/blasting), deployer, spout. Needs Create and Thaumaturge.").push("create_flux");
-        CF_ENABLED = new Val<>(b.comment("Turn the feature on").define("enabled", true));
-        CF_RECIPES = new Val<>(b.comment("\"recipe_id=flux\" pairs. A trailing * matches any recipe id starting with what's before it,",
-                        "e.g. \"mypack:thaumic/crush_*=0.5\". The first matching entry wins. Empty = nothing releases flux.")
-                .defineListAllowEmpty("recipes", List.of(), () -> "", o -> o instanceof String));
+        b.push("builder");
+        SPARE_CHANCE = new Val<>(b.comment("Only for blocks in the tag kskills_perks:spare_parts").defineInRange("spare_chance", 0.1, 0.0, 1.0));
+        RHYTHM_BLOCKS = new Val<>(b.defineInRange("rhythm_blocks", 10, 1, 1000));
+        SURE_HANDS_REDUCTION = new Val<>(b.defineInRange("sure_hands_reduction", 0.75, 0.0, 1.0));
+        b.pop();
+
+        b.push("blood");
+        OPEN_VEIN_EV = new Val<>(b.comment("EV per health point lost").defineInRange("open_vein_ev", 25, 0, 100000));
+        OPEN_VEIN_CAP = new Val<>(b.comment("Stops adding EV above this").defineInRange("open_vein_cap", 100000, 0, 2000000000));
+        GLEANER_SPIRITUS = new Val<>(b.defineInRange("gleaner_spiritus", 2.0, 0.0, 1000.0));
+        DEBT_BONUS = new Val<>(b.defineInRange("debt_bonus", 0.25, 0.0, 10.0));
+        DEBT_BELOW = new Val<>(b.defineInRange("debt_below", 0.4, 0.0, 1.0));
+        TOLL_BONUS = new Val<>(b.defineInRange("toll_bonus", 0.3, 0.0, 10.0));
+        TOLL_COST = new Val<>(b.comment("Health points").defineInRange("toll_cost", 1.0, 0.0, 20.0));
+        SECOND_HEART_BELOW = new Val<>(b.defineInRange("second_heart_below", 0.3, 0.0, 1.0));
+        SECOND_HEART_COOLDOWN = new Val<>(b.comment("Seconds").defineInRange("second_heart_cooldown", 60, 0, 3600));
+        b.pop();
+
+        b.push("thaumaturgy");
+        SCRUBBER_FLUX = new Val<>(b.comment("Flux drained every 5 seconds").defineInRange("scrubber_flux", 0.5, 0.0, 100.0));
+        GROUNDING_REDUCTION = new Val<>(b.defineInRange("grounding_reduction", 0.5, 0.0, 1.0));
+        WELLSPRING_VIS = new Val<>(b.defineInRange("wellspring_vis", 2.0, 0.0, 100.0));
+        LEYBORN_VIS = new Val<>(b.comment("Share of the chunk's normal vis needed").defineInRange("leyborn_vis", 0.75, 0.0, 10.0));
         b.pop();
 
         SPEC = b.build();

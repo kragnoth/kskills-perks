@@ -1,0 +1,19 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kragnoth.kskillsperks.mixin.thaumaturge",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ArcaneCraftMixin",
+    "AspectPoolsMixin",
+    "CausalityCollapserMixin",
+    "GolemBuilderMixin",
+    "InfusionMatrixAccessor",
+    "ResearchNoteMixin",
+    "ScanBindingsMixin",
+    "WarpLedgerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
