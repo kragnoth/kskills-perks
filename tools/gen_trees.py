@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the seven kskills trees (melee, ranged, engineer, builder, farmer, blood, thaumaturgy) for a 26.1.2 pack.
+"""Writes the eight kskills trees (melee, ranged, engineer, builder, farmer, explorer, blood, thaumaturgy) for a 26.1.2 pack.
 
     gen_trees.py <pack minecraft folder> <output folder>      # e.g. <pack>/kubejs/data/kskills; the output folder is replaced
 
@@ -7,7 +7,7 @@ Reads item, attribute and recipe ids from KubeJS' export (/kubejs export in game
 missing or the health and armor totals stop matching full netherite under Apothic Attributes.
 """
 import sys
-import json,glob,os,re,collections,shutil,difflib
+import json,glob,os,re,collections,shutil,difflib,zipfile
 I=sys.argv[1]; E=I+"/local/kubejs/export"
 OUT=os.path.abspath(sys.argv[2]); assert os.path.basename(OUT)=="kskills", "the output folder is replaced, so it must be called kskills"
 ITEMS=set(json.load(open(E+"/registries/item.json"))); ATTR=set(json.load(open(E+"/registries/attribute.json")))
@@ -45,7 +45,7 @@ C="create:"; T="treemendous:"; TH="thaumaturge:"; NV="neovitae:"; FA="forbidden_
 # branch: 7 skills in order 0,1,2,side,3,4,capstone. name | item | bonuses | line
 TREES={
 "melee":dict(title="Melee",color="#e57373",bgf="minecraft:textures/block/polished_blackstone_bricks.png",icon="minecraft:iron_sword",
- desc="Close enough to smell them. Levels from hitting things up close, getting hit back and winning raids.",
+ desc="Close enough to smell them. Levels from hitting things up close, taking their blows, blocking and winning raids.",
  root=("Squared Up","minecraft:wooden_sword","dmg .5","Hands up, chin down."),
  perks=[("Cleave","minecraft:iron_axe","cleave","Melee hits deal 30% damage to other enemies within 3 blocks","The swing was already paid for."),
   ("Coup de Grace","minecraft:netherite_sword","execute","+50% damage to enemies below 25% health","Finish what you started."),
@@ -81,7 +81,7 @@ TREES={
   "Mining":[("Good Pick","minecraft:iron_pickaxe","pick .1","It rings when it's right."),("Sorted Spoil","minecraft:gravel","umax 8,shovel .1","Ore left, rubble right."),("Second Wind","minecraft:bread","uexh -2","Lunch, then more digging."),("Vein Sense","minecraft:raw_iron","luck .25,pick .1","It runs that way."),("Blast Pattern","minecraft:tnt","umax 16,blast .2","Holes first. Then powder."),("Deep Vein","minecraft:diamond_pickaxe","umax 24,pick .2,fortune .5","Nobody has been down this far.")],
   "Pressure":[("Bled Valve",C+"fluid_valve","sprint .03","Psssst."),("Air Hose",C+"copper_backtank","air 1","Don't step on it."),("Wet Work",C+"mechanical_pump","wmine .3","The pump is losing."),("Diving Boots",C+"copper_diving_boots","swim .1,air 1","Walk home along the bottom."),("Quick Vent",C+"steam_whistle","ucd -5,sprint .03","Everyone clear? Too late."),("Full Head of Steam",C+"steam_engine","speed .04,sprint .04,wmine .3","Next stop: everything.")]}),
 "builder":dict(title="Builder",color="#a1c181",bgf="minecraft:textures/block/bricks.png",icon="minecraft:bricks",
- desc="Measure twice, place ten thousand. Levels from placing blocks.",
+ desc="Measure twice, place ten thousand. Levels from placing and mining blocks: the harder the block the better, and more for blocks that drop experience.",
  root=("Foundation","minecraft:cobblestone","reach .5","Start flat."),
  perks=[("Spare Parts","minecraft:chest","spare","10% chance a basic building block isn't used up when you place it","Found one behind the sofa."),
   ("In the Rhythm","minecraft:note_block","rhythm","Placing 10 blocks in a row grants Speed I and Haste I for 10s","Tap, tap, tap."),
@@ -93,7 +93,7 @@ TREES={
   "Carpentry":[("Splinters","minecraft:stick","axe .1","Character building."),("Square Cut","minecraft:oak_slab","axe .05,shovel .1","Ninety. Exactly."),("Packed Lunch","minecraft:baked_potato","eat .15","On the beam, legs dangling."),("Joinery","minecraft:crafting_table","hp 1,axe .1","No nails."),("Tea Break","minecraft:flower_pot","regen .1","Union rules."),("Raised the Roof","minecraft:oak_stairs","hp 1,axe .15,regen .1","And it doesn't leak. Much.")],
   "Site":[("Work Boots","minecraft:leather_boots","speed .02","Steel in the toe."),("Up the Steps","minecraft:stone_stairs","step .5","Two at a time."),("Head for Heights","minecraft:feather","safe 2","Look at the wall, not the ground."),("Muddy Site","minecraft:mud_bricks","moveeff .15","Boards help."),("Catwalk","minecraft:oak_fence","sneak .15,safe 2","One foot, then the other."),("Skyline","minecraft:white_banner","speed .04,safe 3,fall -.2","You can see your house from here.")]}),
 "farmer":dict(title="Farmer",color="#8bc34a",bgf="minecraft:textures/block/coarse_dirt.png",icon="minecraft:wheat",
- desc="Up before the sun, and still behind. Levels from harvesting ripe crops, breeding animals, fishing and discovering plants. A mixed farm pays better than one endless field.",
+ desc="Up before the sun, and still behind. Levels from harvesting ripe crops, breeding animals, fishing, cooking and discovering plants. A mixed farm pays better than one endless field.",
  root=("First Furrow","minecraft:wooden_hoe","shovel .1","Crooked. It'll grow anyway."),
  perks=[("Green Thumb","minecraft:bone_meal","crop_growth","Crops, saplings and other plants within 5 blocks of you grow nearly three times as fast","They lean towards you."),
   ("Bumper Crop","minecraft:hay_block","bumper_crop","20% chance that a ripe crop gives its produce twice","Tell nobody. They'll want some."),
@@ -104,6 +104,18 @@ TREES={
   "Harvest":[("Sharp Hoe","minecraft:iron_hoe","reach .5","Ten minutes with a stone saves an hour."),("Row by Row","minecraft:wheat","umax 8","Don't look at the whole field."),("Long Day","minecraft:bread","uexh -2","It ends when it's done."),("Seed for Next Year","minecraft:beetroot_seeds","umax 8,@auto_replant","The first handful goes back."),("Threshing Floor","minecraft:hay_block","ucd -5,brk .05","Chaff in your hair until spring."),("Everything Grows","minecraft:golden_carrot","fortune 1,@crop_growth:3","Even the fence posts have leaves.")],
   "Pasture":[("Come On, Girl","minecraft:lead","sprint .03","She heard you. She's thinking about it."),("Good Shears","minecraft:shears","aspd .04","Belly first, then the back."),("Warm Straw","minecraft:brown_wool","regen .05,@rancher","They grow when they sleep."),("Saddle Sores","minecraft:saddle","mount .1","Yours, not the horse's."),("Good Dog","minecraft:bone","tamed .15","Yes you are."),("Head of the Herd","minecraft:bell","mount .15,tamed .15,speed .03","They follow you home now.")],
   "Table":[("Second Helping","minecraft:bowl","eat .15","There's more in the pot."),("Root Cellar","minecraft:potato","heal .05","Cool, dark, smells of apples."),("Old Recipe","minecraft:rabbit_stew","regen .1","Nobody wrote down the last step."),("Up Before Dawn","minecraft:torch","speed .02,xp .05","The cows don't know it's Sunday."),("Market Day","minecraft:emerald","luck .5","Best ones on top."),("Full Table","minecraft:cake","eat .2,regen .15,heal .1","Sit down. You've earned it.")]}),
+"explorer":dict(title="Explorer",color="#4db6ac",bgf="minecraft:textures/block/mossy_cobblestone.png",icon="minecraft:compass",
+ desc="Over the next hill, then the next one. Levels from new land, biomes, structures and dimensions, first looks into treasure chests, waystones and adventure advancements. Every place pays once.",
+ root=("Out the Door","minecraft:oak_door","speed .02","You left the kettle on."),
+ perks=[("Second Step","minecraft:rabbit_foot","double_jump","Jump again in mid-air","Don't think about it too hard."),
+  ("Fingerholds","minecraft:vine","wall_cling","Sneak against a wall to hold on, jump to push off","There's always one more crack."),
+  ("Pack Rat","minecraft:lodestone","magnet","Items and experience within 5 blocks come to you (there is a key to switch it off)","Finders, keepers."),
+  ("There and Back","minecraft:red_bed","hearth","Regeneration I within 24 blocks of your bed","The kettle was still on.")],
+ cap=(0,"dash","Press the Dash key to dash the way you're moving, untouchable for half a second"),
+ b={"Road":[("Worn Soles","minecraft:leather_boots","speed .02","Two pairs so far."),("Second Breath","minecraft:bread","sprint .03","It comes right after you give up."),("Rough Country","minecraft:coarse_dirt","moveeff .1","Nobody has mown it."),("Shortcut","minecraft:dirt_path","sprint .03,speed .02","Longer, but you saw more."),("Saddlebags","minecraft:saddle","mount .1","The left one is all biscuits."),("Far From Home","minecraft:filled_map","speed .03,sprint .05,mount .15","You drew the edge of this map.")],
+  "Water":[("Rolled-up Trousers","minecraft:lily_pad","wmove .1","Only to the knee. At first."),("Full Lungs","minecraft:pufferfish","air 1","Count to sixty. Again."),("Long Strokes","minecraft:cod","swim .1","The shore stopped getting further away."),("Against the Current","minecraft:kelp","wmove .1,swim .05","The river disagrees."),("Pearl Diver","minecraft:nautilus_shell","air 1,wmine .2","It's darker than it looked."),("Every Shore","minecraft:oak_boat","swim .15,wmove .15,air 1","There's always another one.")],
+  "Heights":[("Look Down","minecraft:feather","safe 1","Go on."),("Bent Knees","minecraft:slime_ball","fall -.1","And roll."),("Narrow Ledge","minecraft:pointed_dripstone","sneak .1","Face the wall."),("Soft Landing","minecraft:hay_block","safe 2","You aimed for it. Of course."),("Thin Air","minecraft:snowball","regen .05","Your ears popped."),("Summit","minecraft:goat_horn","safe 3,fall -.1,luck .25","Everything you walked through, all at once.")],
+  "Spoils":[("Full Pockets","minecraft:bundle","luck .25","You might need it later."),("Loose Stone","minecraft:cracked_stone_bricks","xp .05","It sounds hollow."),("Old Coins","minecraft:gold_nugget","luck .25","Nobody knows the face."),("Haggling","minecraft:emerald","repair -.1","Walk away. They'll call you back."),("Sealed Room","minecraft:iron_door","xp .05,luck .25","You're the first in a thousand years."),("Relic Hunter","minecraft:decorated_pot","xp .1,luck .5","It belongs in a chest. Yours.")]}),
 "blood":dict(title="Blood Magic",color="#c62828",bgf="minecraft:textures/block/red_nether_bricks.png",icon=NV+"blood_orb_weak",
  desc="It has to come from somewhere. Levels from NeoVitae crafting, bleeding, healing and killing.",
  root=("Pricked Finger",NV+"throwing_dagger","hp 1","A small deposit."),
@@ -161,9 +173,9 @@ PLAN={
   ("Wellspring",TH+"crystal_aer","wellspring","Kills release 2 vis into the local aura","It goes back where it came from.")],
   "leyborn","Regeneration I and Speed I where the aura is strong (75% of its normal vis)")}
 for n_,(p_,k_,x_) in PLAN.items(): TREES[n_]["perks"]=p_; TREES[n_]["cap"]=(TREES[n_]["cap"][0],k_,x_)
-TREES["engineer"]["desc"]="Machines, metal and the holes they come from. Levels from Create advancements, building and crafting machines, mining ore and smelting."
-TREES["blood"]["desc"]="It has to come from somewhere. Levels from giving blood, altars, rituals, sigils, arrays, bleeding and killing."
-TREES["thaumaturgy"]["desc"]="Do not lick the crystals. Levels from research, scanning, crucible, arcane and infusion crafting, golems, spells and fighting taint."
+TREES["engineer"]["desc"]="Machines, metal and the holes they come from. Levels from building and crafting machines, forging tools and casting metal, mining ore, smelting ingots and Create advancements."
+TREES["blood"]["desc"]="It has to come from somewhere. Levels from giving blood, sacrifices, altars, rituals, sigils, arrays, Spiritus and NeoVitae advancements."
+TREES["thaumaturgy"]["desc"]="Do not lick the crystals. Levels from research, scanning, crucible, arcane and infusion crafting, golems, spells, Hephaestus Forge rituals and fighting taint."
 def item(i,ctx):
     if "@" in i:  # best match by name in that mod
         ns,k=i.split(":@"); c=sorted((x for x in ITEMS if x.startswith(ns+":") and all(w in x.split(":")[1] for w in k.split("_"))),key=lambda x:(len(x),x))
@@ -211,9 +223,15 @@ for f in glob.glob(E+"/recipes/**/*.json",recursive=True):
     if isinstance(r.get("key"),dict): ing|=set().union(*map(ids,r["key"].values()))
     if len(ing)==1:
         for o in out: one[next(iter(ing))].add(o)
+# mods newer than the export: hand crafting recipes straight from the jars
+FRESH={"hephaestus","hephaestus_tools","hephaestus_armory"}-{i.split(":")[0] for i in ITEMS}
+for jar in glob.glob(I+"/mods/hephaestus*.jar") if FRESH else []:
+    with zipfile.ZipFile(jar) as z:
+        for f in z.namelist():
+            if re.match(r"data/[^/]+/recipe/.*\.json$",f) and b"crafting_shape" in (raw:=z.read(f)): made|={o for o in ids(json.loads(raw).get("result",[])) if o.split(":")[0] in FRESH}
 loops={a for a,os_ in one.items() for o in os_ if a in one.get(o,())}
 def tag(ns): return sorted(i for i in made-loops if i.split(":")[0] in ns and not re.search(r"_(slab|stairs|wall|bucket)$|spawn_egg|window",i))
-TAGS={"engineer":tag({"create","blightworks","moderndynamics"}),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"}),"blood":tag({"neovitae"})}
+TAGS={"engineer":tag({"create","blightworks","moderndynamics","hephaestus","hephaestus_tools","hephaestus_armory"}),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"}),"blood":tag({"neovitae"})}
 # --- experience sources, same shapes as the Incursions trees
 def op(*o): return {"operations":[{"type":x} if isinstance(x,str) else x for x in o]}
 def test(first,second,**d): return {**op(first,second,{"type":"puffish_skills:test","data":d}),"fallback":0}
@@ -222,35 +240,47 @@ def craft(name,amount):
     q=lambda t:test("get_crafted_item_stack","get_item",item=t)
     return src("craft_item",{"ok":q("#kskills:crafts/"+name),"ing":q("#c:ingots"),"nug":q("#c:nuggets"),"blk":q("#c:storage_blocks"),"raw":q("#c:raw_materials"),"gem":q("#c:gems"),"n":{**op("get_crafted_item_stack","get_count"),"fallback":1}},
         [{"condition":"ok","expression":f"(1 - min(1, ing + nug + blk + raw + gem)) * {amount} / max(n, 1)"}])
-def stat(s,x): return src("increase_stat",{"ok":{**op("get_stat",{"type":"puffish_skills:test","data":{"stat":"minecraft.custom:minecraft."+s}}),"fallback":0},"amt":op("get_increase_amount")},[{"condition":"ok","expression":f"amt * {x}"}])
+def stat(s,x):  # vanilla only, x: a factor or an expression of amt. Other mods' stats: act("stat",...,prefix=id), which survives without the mod
+    return src("increase_stat",{"ok":{**op("get_stat",{"type":"puffish_skills:test","data":{"stat":"minecraft.custom:minecraft."+s}}),"fallback":0},"amt":op("get_increase_amount")},[{"condition":"ok","expression":x if isinstance(x,str) else f"amt * {x}"}])
 def mine(**t): return src("mine_block",{k:test("get_mined_block_state","get_block",block=v[0]) for k,v in t.items()},[{"condition":k,"expression":str(v[1])} for k,v in t.items()])
-KILL=lambda m:src("kill_entity",{"hp":op("get_killed_living_entity","get_max_health"),"xp":op("get_dropped_experience")},f"(xp + min(hp, 200) * 0.15) * {m}",anti_farming_per_chunk={"limit_per_chunk":15,"reset_after_seconds":300})
-TAKE=lambda m:src("take_damage",{"dmg":op("get_taken_damage")},f"min(dmg, 12) * {m}")
-DT=set(json.load(open(E+"/registries/damage_type.json"))) if os.path.exists(E+"/registries/damage_type.json") else set()
-spell=[d for d in sorted(DT) if d.startswith("thaumaturge:") and re.search("focus|spell",d)]; print("spell damage types:",spell,"of",[d for d in sorted(DT) if d.startswith(("thaum","neov","forb"))])
-def dealt(m,**types): return src("deal_damage",{**{k:test("get_damage_source","get_type",damage_type=v) for k,v in types.items()},"dmg":op("get_dealt_damage")},"min(1, "+" + ".join(types)+f") * min(dmg, 20) * {m}",anti_farming_per_entity={"limit_per_entity":25,"reset_after_seconds":300})
+def hurt(m,*types):  # only blows of these types: falling or a cactus teaches nothing
+    v={f"t{i}":test("get_damage_source","get_type",damage_type=d) for i,d in enumerate(types)}
+    return src("take_damage",{**v,"dmg":op("get_taken_damage")},"min(1, "+" + ".join(v)+f") * min(dmg, 12) * {m}")
+# in tags, because a tree file that names a missing mod's damage type takes all trees down with it
+DAMAGE={"shots":["#minecraft:is_projectile","create:potato_cannon","supplementaries:slingshot","supplementaries:player_cannonball"],"spells":["thaumaturge:eldritch_spell","thaumaturge:focus_fire"]}
+def dealt(m,skip=None,**types):
+    v={k:test("get_damage_source","get_type",damage_type=d) for k,d in types.items()}
+    hit="min(1, "+" + ".join(v)+")"
+    if skip: v["no"]=test("get_damage_source","get_type",damage_type=skip); hit+=" * (1 - no)"
+    return src("deal_damage",{**v,"dmg":op("get_dealt_damage")},f"{hit} * min(dmg, 20) * {m}",anti_farming_per_entity={"limit_per_entity":25,"reset_after_seconds":300})
 def act(a,x,prefix=None,cap=None):
     d={"activity":a,"variables":{"n":{"operations":[{"type":"kskills_perks:get_amount"}]}},"experience":x}
     if prefix: d["id_prefix"]=prefix
     if cap: d["max_per_minute"]=cap
     return {"type":"kskills_perks:activity","data":d}
-XP={"melee":[dealt(.4,a="minecraft:player_attack",b="minecraft:spear",c="minecraft:mace_smash"),TAKE(.5),stat("raid_win",80)],
-"ranged":[dealt(.5,p="#minecraft:is_projectile"),stat("target_hit",.5)],
-"engineer":[craft("engineer",1),mine(ore=("#c:ores",1.5)),src("smelt_item",{"ing":test("get_smelted_item_stack","get_item",item="#c:ingots")},"0.1 + 0.3 * ing"),act("advancement","40",prefix="create:"),act("advancement","40",prefix="blightworks:"),act("block_placed","n",prefix="create:",cap=30)],
-"builder":[act("block_placed","n * 0.5",cap=60)],
-"farmer":[act("crop_harvested","n * 0.6",cap=60),act("animal_bred","n * 5",cap=40),stat("fish_caught",2),act("plant_discovered","15"),act("advancement","25",prefix="minecraft:husbandry/"),act("advancement","25",prefix="cultivar:")],
-"blood":[craft("blood",1.5),src("heal",{"amt":op("get_heal_amount")},"min(amt, 6) * 0.2"),TAKE(.4),KILL(.4),
+XP={"melee":[dealt(.4,a="minecraft:player_attack",b="minecraft:spear",c="minecraft:mace_smash"),hurt(.5,"minecraft:mob_attack","minecraft:mob_attack_no_aggro","minecraft:player_attack","minecraft:sting"),
+  stat("damage_blocked_by_shield","min(amt, 100) * 0.05"),stat("raid_win",80)],  # that stat counts tenths of a health point
+# Thaumaturge calls its fire focus a projectile; that is Thaumaturgy's
+"ranged":[dealt(.5,skip="#kskills:spells",p="#kskills:shots"),stat("target_hit",.5)],
+"engineer":[craft("engineer",1),mine(ore=("#c:ores",1.5)),src("smelt_item",{"ing":test("get_smelted_item_stack","get_item",item="#c:ingots")},"0.4 * ing"),act("advancement","40",prefix="create:"),act("advancement","40",prefix="blightworks:"),
+  act("block_placed","n",prefix="create:",cap=30),act("block_placed","n",prefix="hephaestus:",cap=30),act("block_placed","n",prefix="moderndynamics:",cap=15),act("tool_forged","10 * n",cap=30),act("casting_taken","n",cap=15)],
+"builder":[act("block_placed","n * 0.5",cap=60),act("block_mined","min(n, 10) * 0.1",cap=40),act("block_experience","n * 0.5",cap=40)],
+"farmer":[act("crop_harvested","n * 0.6",cap=60),act("animal_bred","n * 5",cap=40),stat("fish_caught",2),src("smelt_item",{"food":test("get_smelted_item_stack","get_item",item="#c:foods")},"0.4 * food"),act("plant_discovered","15"),act("advancement","25",prefix="minecraft:husbandry/"),act("advancement","25",prefix="cultivar:")],
+"explorer":[act("area_explored","1.5 * n",cap=12),act("biome_discovered","15"),act("structure_discovered","25 * n"),act("dimension_discovered","50"),act("stat","3 * n",prefix="lootr:looted_stat"),act("stat","8 * n",prefix="waystones:waystone_activated"),act("stat","2 * n",prefix="goblintraders:trade_with_goblin",cap=10),
+  act("advancement","20",prefix="minecraft:adventure/"),act("advancement","25",prefix="minecraft:nether/"),act("advancement","25",prefix="minecraft:end/")],
+"blood":[craft("blood",1.5),act("advancement","25",prefix="neovitae:"),
   act("self_sacrifice","n / 200",cap=30),act("mob_sacrifice","min(n, 200) / 20",cap=30),act("altar_craft","2 + 4 * n",cap=80),act("ritual_activated","min(100, 25 + n / 1000)",cap=100),
   act("imperfect_ritual","5",cap=10),act("array_craft","8",cap=60),act("sigil_used","n / 100",cap=15),act("forge_craft","3",cap=30),act("tabula_craft","2",cap=20),
   act("spiritus_gained","n / 5",cap=30),act("sentient_armour_level","10 * n"),act("dungeon_room","20",cap=60)],
-"thaumaturgy":[craft("thaumaturgy",1.5),src("enchant_item",{"lv":op("get_levels")},"lv * 2.5"),dealt(.4,**{f"s{i}":d for i,d in enumerate(spell)}),
+"thaumaturgy":[craft("thaumaturgy",1.5),src("enchant_item",{"lv":op("get_levels")},"lv * 2.5"),dealt(.4,s="#kskills:spells"),
   act("research_stage","10"),act("research_completed","30"),act("theory_learned","25"),act("aspect_discovered","15"),act("item_scanned","1",cap=60),act("entity_scanned","4"),act("other_scanned","3",cap=30),
   act("crucible_craft","min(6, 1 + n / 10)",cap=60),act("infusion_craft","min(80, 15 + n / 8)"),act("arcane_craft","min(10, 2 + n / 10)",cap=60),act("spell_cast","n / 5",cap=30),
-  act("taint_kill","min(50, 2 + n / 10)",cap=100),act("rift_collapsed","min(80, 20 + n / 2)"),act("golem_built","min(60, 10 + n / 2)"),act("warp_gained","3 * n",prefix="normal",cap=15),act("warp_gained","10 * n",prefix="permanent",cap=30)]}
+  act("taint_kill","min(50, 2 + n / 10)",cap=100),act("rift_collapsed","min(80, 20 + n / 2)"),act("golem_built","min(60, 10 + n / 2)"),act("forge_ritual","25",cap=100),act("warp_gained","3 * n",prefix="normal",cap=15),act("warp_gained","10 * n",prefix="permanent",cap=30)]}
 shutil.rmtree(OUT,ignore_errors=True)
 def w(p,o):
     p=f"{OUT}/{p}"; os.makedirs(os.path.dirname(p),exist_ok=True); json.dump(o,open(p,"w"),indent=2)
 w("puffish_skills/config.json",{"version":3,"categories":list(TREES)})
+for n,v in DAMAGE.items(): w(f"tags/damage_type/{n}.json",{"replace":False,"values":[i if i.startswith("#") else {"id":i,"required":False} for i in v]})
 for n,v in TAGS.items(): w(f"tags/item/crafts/{n}.json",{"replace":False,"values":[{"id":i,"required":False} for i in v]})
 STEP=56; DIRS=[(0,-1),(1,0),(0,1),(-1,0)]; DIAG=[(1,-1),(1,1),(-1,1),(-1,-1)]
 for n,t in TREES.items():

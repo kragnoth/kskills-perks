@@ -2,8 +2,7 @@
 
 Ideas from reading the mods' code; none are started.
 
-**More mods as experience sources**: Create (contraptions, trains, schematics), Lootr, Hallmarked, Workbench Wisdom, Waystones, and an
-Explorer tree on top of them.
+**More mods as experience sources**: Create (contraptions, trains, schematics), Hallmarked, Workbench Wisdom.
 
 **Perks**
 - Melee: backstab, perfect guard (an early block costs no shield durability), bonus on full-health targets.

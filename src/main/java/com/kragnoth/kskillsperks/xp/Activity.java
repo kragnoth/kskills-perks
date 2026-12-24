@@ -14,12 +14,40 @@ public enum Activity {
     ADVANCEMENT,
     /** A block was placed at a spot this player didn't place at lately [block id, 1; 0.25 for the tag kskills_perks:plain_blocks]. */
     BLOCK_PLACED,
+    /** A block was mined with a tool that gets its drops, not one this player put there lately [block id, its hardness]. */
+    BLOCK_MINED,
+    /** The same, for blocks that drop experience [block id, experience dropped]. */
+    BLOCK_EXPERIENCE,
 
     /** A ripe crop was harvested by hand, by breaking it or in place [crop block, or Cultivar species; see below].
      *  The amount is 1 for a crop this player hasn't cut much lately and falls towards 0.2 the more of the same they cut. */
     CROP_HARVESTED,
     /** [entity id of the young, falls like CROP_HARVESTED] */
     ANIMAL_BRED,
+
+    /** Another mod counted something in its own custom statistic, e.g. "lootr:looted_stat" [stat id, how much it rose].
+     *  Unlike puffish_skills:increase_stat this doesn't break the trees when the mod is missing. For vanilla stats use that one. */
+    STAT,
+
+    // --- any mod, each paid once per player and remembered with the player (see Discoveries)
+    /** Stood in a biome for the first time [biome id, 1]. */
+    BIOME_DISCOVERED,
+    /** Went inside a generated structure for the first time [structure id, 1; 0.3 when this kind was known already]. */
+    STRUCTURE_DISCOVERED,
+    /** Entered a dimension for the first time [dimension id, 1]. */
+    DIMENSION_DISCOVERED,
+    /** Set foot in a square of 64x64 blocks for the first time [dimension id, 1]. */
+    AREA_EXPLORED,
+
+    // --- Hephaestus and Hephaestus Tools
+    /** A tool was put together at the workbench; repairs don't count [tool item, 1]. */
+    TOOL_FORGED,
+    /** A finished casting was taken off a table or out of a basin by hand [item, 1]. */
+    CASTING_TAKEN,
+
+    // --- Forbidden & Arcanus
+    /** A ritual at the Hephaestus Forge succeeded [ritual id, 1]. */
+    FORGE_RITUAL,
 
     // --- Cog & Cultivar
     /** A plant species learned for the first time [plant id, 1]. */

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+- Explorer tree in `tools/gen_trees.py`, with `double_jump`, `wall_cling`, `magnet`, `hearth` and `dash`.
+- Builder also learns from mining: by hardness, with a bonus for blocks that drop experience. Blocks the player placed lately don't count.
+- Activities `block_mined`, `block_experience`, `biome_discovered`, `structure_discovered`, `dimension_discovered`, `area_explored`, `stat`, `tool_forged`,
+  `casting_taken` and `forge_ritual`.
+- Trees only learn from what belongs to them: melee no longer from falls and other accidents, but from blocking; blood no longer
+  from healing, any damage or any kill; ranged no longer from Thaumaturge's fire focus; engineer only from smelted ingots,
+  cooking went to farmer.
+- Removing an optional mod can't stop the trees' experience files from loading.
+
 ## 2.1.1
 - Fixes a bug of Catnip/Ponder 1.0.52: `catnip-client.toml` and `ponder-client.toml` were "corrected" at every launch, leaving
   `.bak` files and sometimes looping, `indicatorScale` always went back to 1.0 and Ponder's options were never saved.

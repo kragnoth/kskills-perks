@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kragnoth.kskillsperks.mixin.hephaestus_tools",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ArsenalTableMixin",
+    "ToolWorkbenchMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

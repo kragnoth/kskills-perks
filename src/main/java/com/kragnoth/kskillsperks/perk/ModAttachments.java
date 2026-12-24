@@ -19,6 +19,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Boolean>> MAGNET_OFF = REGISTER.register("magnet_off",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL.fieldOf("value")).copyOnDeath().build());
 
+    /** Biomes, structures and places already seen (experience for exploring). */
+    public static final Supplier<AttachmentType<com.kragnoth.kskillsperks.xp.Discoveries>> DISCOVERIES = REGISTER.register("discoveries",
+            () -> AttachmentType.builder(() -> new com.kragnoth.kskillsperks.xp.Discoveries()).serialize(com.kragnoth.kskillsperks.xp.Discoveries.CODEC).copyOnDeath().build());
+
     /** Game time when Last Stand can trigger again. */
     public static final Supplier<AttachmentType<Long>> LAST_STAND_READY = REGISTER.register("last_stand_ready",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG.fieldOf("value")).copyOnDeath().build());

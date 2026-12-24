@@ -78,6 +78,18 @@ requiredMods=["catnip"]
 config="${mod_id}.rightclickharvest.mixins.json"
 requiredMods=["rightclickharvest"]
 
+[[mixins]]
+config="${mod_id}.hephaestus.mixins.json"
+requiredMods=["hephaestus"]
+
+[[mixins]]
+config="${mod_id}.hephaestus_tools.mixins.json"
+requiredMods=["hephaestus_tools"]
+
+[[mixins]]
+config="${mod_id}.forbidden_arcanus.mixins.json"
+requiredMods=["forbidden_arcanus"]
+
 [[dependencies.${mod_id}]]
 modId="cultivar"
 type="optional"

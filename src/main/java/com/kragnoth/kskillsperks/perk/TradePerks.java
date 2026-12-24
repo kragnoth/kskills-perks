@@ -76,6 +76,16 @@ public final class TradePerks {
         event.getDrops().removeIf(e -> e.getItem().isEmpty());
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onMined(BlockDropsEvent event) {
+        if (!(event.getBreaker() instanceof ServerPlayer p)) return;
+        State s = STATES.get(p.getUUID());
+        if (s != null && s.spots.contains(event.getPos().asLong())) return; // placing and breaking the same block teaches nothing
+        var id = BuiltInRegistries.BLOCK.getKey(event.getState().getBlock());
+        Activities.report(p, Activity.BLOCK_MINED, id, event.getState().getDestroySpeed(event.getLevel(), event.getPos()));
+        Activities.report(p, Activity.BLOCK_EXPERIENCE, id, event.getDroppedExperience());
+    }
+
     @SubscribeEvent
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         if (event.getEntity().getY() < 0 && PerkManager.has(event.getEntity(), Perk.DEEP_SHIFT)) {

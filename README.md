@@ -49,13 +49,19 @@ double jump, wall cling).
 
 | Mod | Activities |
 |---|---|
-| any | `advancement` (with `id_prefix` one mod's advancements, e.g. `create:`), `block_placed`, `crop_harvested` (ripe crops only, broken or right-clicked), `animal_bred`. The last two give an amount of 1 that falls towards 0.2 the more of the same kind the player did lately |
+| any | `advancement` (with `id_prefix` one mod's advancements, e.g. `create:`), `block_placed`, `block_mined` (amount: hardness), `block_experience` (amount: experience the block dropped), `crop_harvested` (ripe crops only, broken or right-clicked), `animal_bred`. The last two give an amount of 1 that falls towards 0.2 the more of the same kind the player did lately |
+| any (2.2.0) | `biome_discovered`, `structure_discovered` (1 for a new kind, 0.3 for another of a known kind), `dimension_discovered`, `area_explored` (squares of 64x64 blocks): once per player, saved with the player. `stat`: another mod's custom statistic rose, e.g. `id_prefix` `lootr:looted_stat` |
+| Hephaestus | `tool_forged` (not repairs), `casting_taken` (by hand) |
+| Forbidden & Arcanus | `forge_ritual` |
 | Cog & Cultivar | `plant_discovered`; its crops count for `crop_harvested` by species, and for the farmer perks |
 | Thaumaturge | `research_stage`, `research_completed`, `theory_learned`, `aspect_discovered`, `item_scanned`, `entity_scanned`, `other_scanned`, `crucible_craft`, `infusion_craft`, `arcane_craft`, `spell_cast`, `taint_kill`, `rift_collapsed`, `warp_gained`, `golem_built` |
 | NeoVitae | `self_sacrifice`, `mob_sacrifice`, `altar_craft`, `ritual_activated`, `imperfect_ritual`, `array_craft`, `sigil_used`, `forge_craft`, `tabula_craft`, `spiritus_gained`, `sentient_armour_level`, `dungeon_room` |
 
 What the id and the amount are for each: `xp/Activity.java`. Only what a player does in person counts; machines, hopper-fed
 altars and idle rituals pay nothing. `-Dkskills.debugActivities=true` logs every activity and what it paid.
+
+Don't name another mod's stat or damage type in `puffish_skills:` sources: when that mod is missing, none of the trees load. Use
+the `stat` activity, or a tag with `"required": false` entries (see `tools/gen_trees.py`).
 
 To add a mod: a line in `Activity`, then `Activities.report(player, activity, id, amount)` from an event listener in
 `compat/`, or from a mixin in its own `kskills_perks.<mod>.mixins.json` with `requiredMods` in `neoforge.mods.toml`.
@@ -69,5 +75,5 @@ scenes. Code in `client/ponder/`; schematics from `tools/gen_ponder_schematics.p
 Java 25. Copy the jars named in `libs/README.txt` into `libs/`, then `./gradlew build`.
 
 Server tests: `./gradlew runPackGameTestServer` runs `devtest/PerkTests` in the pack copied to `run/pack` (its mods, config and
-kubejs, without this mod and without JourneyMap, which crashes on test servers); `-Ppack=small` uses `run/small`. They need the seven `kskills` trees, which `tools/gen_trees.py` writes for a pack. Not in the jar.
+kubejs, without this mod and without JourneyMap, which crashes on test servers); `-Ppack=small` uses `run/small`. They need the eight `kskills` trees, which `tools/gen_trees.py` writes for a pack. Not in the jar.
 `tools/client_shots.sh` boots a hidden client and photographs the trees.

@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kragnoth.kskillsperks.mixin.hephaestus",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "CastingBasinMixin",
+    "CastingTableMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

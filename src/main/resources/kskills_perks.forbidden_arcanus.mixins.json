@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.kragnoth.kskillsperks.mixin.forbidden_arcanus",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "RitualCompletedMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

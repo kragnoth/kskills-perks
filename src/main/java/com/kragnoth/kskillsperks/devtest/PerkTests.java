@@ -13,6 +13,7 @@ import com.kragnoth.kskillsperks.perk.PerkManager;
 import com.kragnoth.kskillsperks.perk.TradePerks;
 import com.kragnoth.kskillsperks.xp.Activities;
 import com.kragnoth.kskillsperks.xp.Activity;
+import com.kragnoth.kskillsperks.xp.Discoveries;
 import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
 import com.leclowndu93150.thaumaturge.api.aura.AuraHelper;
 import com.leclowndu93150.thaumaturge.api.warp.WarpHelper;
@@ -72,7 +73,7 @@ import java.util.function.Consumer;
 public final class PerkTests {
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, KSkillsPerks.MOD_ID);
     private static final Map<String, Consumer<GameTestHelper>> TESTS = new LinkedHashMap<>();
-    private static final List<String> TREES = List.of("melee", "ranged", "engineer", "builder", "farmer", "blood", "thaumaturgy");
+    private static final List<String> TREES = List.of("melee", "ranged", "engineer", "builder", "farmer", "explorer", "blood", "thaumaturgy");
 
     public static void init(IEventBus modBus) {
         TESTS.put("trees_load", PerkTests::treesLoad);
@@ -84,6 +85,10 @@ public final class PerkTests {
         TESTS.put("farmer_perks", PerkTests::farmerPerks);
         TESTS.put("farmer_experience", PerkTests::farmerExperience);
         TESTS.put("farmer_cultivar", PerkTests::farmerCultivar);
+        TESTS.put("explorer_experience", PerkTests::explorerExperience);
+        TESTS.put("fitting_experience", PerkTests::fittingExperience);
+        TESTS.put("mining_experience", PerkTests::miningExperience);
+        TESTS.put("newer_mods_pay", PerkTests::newerModsPay);
         TESTS.put("blood_perks", PerkTests::bloodPerks);
         TESTS.put("thaumaturgy_perks", PerkTests::thaumaturgyPerks);
         TESTS.put("hooks_apply", PerkTests::hooksApply);
@@ -228,6 +233,7 @@ public final class PerkTests {
         for (String t : TREES) tree(t).streamSkills().toList().forEach(s -> s.unlock(p));
         List<Perk> missing = new ArrayList<>();
         for (Perk perk : Perk.values()) if (perk.ordinal() >= Perk.SHOCKWAVE.ordinal() && perk != Perk.TUNE_UP && !PerkManager.has(p, perk)) missing.add(perk);
+        for (Perk perk : List.of(Perk.DOUBLE_JUMP, Perk.WALL_CLING, Perk.MAGNET, Perk.HEARTH, Perk.DASH)) if (!PerkManager.has(p, perk)) missing.add(perk);
         yes(h, "every new perk is learned, missing " + missing, missing.isEmpty());
         for (String t : TREES) tree(t).resetSkills(p);
         yes(h, "reset takes them away", !PerkManager.has(p, Perk.SHOCKWAVE) && !PerkManager.has(p, Perk.LEYBORN));
@@ -711,8 +717,203 @@ public final class PerkTests {
                 missing.add(c + " (no class)");
             }
         }
+        String he = "com.titammods.";
+        java.util.Map.of("hephaestus", List.of(he + "common.blockentities.TableBlockEntity", he + "common.blockentities.BasinBlockEntity"),
+                "hephaestus_tools", List.of(he + "hephaestus_tools.tables.menu.WorkbenchMenu", he + "hephaestus_tools.tables.menu.ArsenalTableMenu"),
+                "forbidden_arcanus", List.of("com.stal111.forbidden_arcanus.common.advancements.critereon.RitualCompletedTrigger")).forEach((mod, classes) -> {
+            if (net.neoforged.fml.ModList.get().isLoaded(mod)) for (String c : classes) {
+                try {
+                    if (Arrays.stream(Class.forName(c).getDeclaredMethods()).noneMatch(m -> m.getName().contains("kskills$"))) missing.add(c);
+                } catch (ClassNotFoundException e) {
+                    missing.add(c + " (no class)");
+                }
+            }
+        });
         yes(h, "hooks missing: " + missing, missing.isEmpty());
         h.succeed();
+    }
+
+    /** New places pay once, for good. */
+    private static void explorerExperience(GameTestHelper h) {
+        var level = h.getLevel();
+        ServerPlayer p = player(h);
+        int was = xp(p, "explorer");
+        Discoveries.look(p);
+        near(h, "first look: dimension 50, biome 15, area 1.5", xp(p, "explorer") - was, 66);
+        Discoveries.look(p);
+        near(h, "looking again", xp(p, "explorer") - was, 66);
+        p.setPos(p.getX() + 64, p.getY(), p.getZ());
+        level.getChunk(p.blockPosition());
+        Discoveries.look(p);
+        near(h, "64 blocks on: another 1.5", xp(p, "explorer") - was, 68);
+
+        // a real structure, put into the chunks the way world generation does
+        var ids = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+        int[] want = {25, 8}; // first of its kind, then 0.3 of that for the next one (7.5, rounded by the saved-up rest)
+        for (int i = 0; i < 2; i++) {
+            var hut = ids.getOrThrow(ResourceKey.create(Registries.STRUCTURE, Identifier.parse("minecraft:swamp_hut")));
+            var source = level.getChunkSource();
+            var chunk = net.minecraft.world.level.ChunkPos.containing(p.blockPosition());
+            chunk = new net.minecraft.world.level.ChunkPos(chunk.x() + 1, chunk.z());
+            level.getChunk(chunk.x(), chunk.z());
+            var start = hut.value().generate(hut, level.dimension(), level.registryAccess(), source.getGenerator(), source.getGenerator().getBiomeSource(), source.randomState(),
+                    level.getStructureManager(), level.getSeed(), chunk, 0, level, b -> true);
+            yes(h, "test structure generated", start.isValid());
+            BlockPos middle = start.getPieces().getFirst().getBoundingBox().getCenter();
+            level.getChunk(chunk.x(), chunk.z()).setStartForStructure(hut.value(), start);
+            var there = level.getChunk(middle);
+            there.addReferenceForStructure(hut.value(), chunk.pack());
+            p.setPos(middle.getX() + 0.5, middle.getY() + 40, middle.getZ() + 0.5);
+            Discoveries.look(p); // the area may be new
+            was = xp(p, "explorer");
+            Discoveries.look(p);
+            near(h, "above the structure", xp(p, "explorer") - was, 0);
+            p.setPos(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
+            Discoveries.look(p);
+            Discoveries.look(p);
+            int paid = xp(p, "explorer") - was;
+            yes(h, "inside structure " + (i + 1) + " paid " + paid + ", about " + want[i] + " wanted", Math.abs(paid - want[i]) <= 1);
+        }
+
+        // saved and loaded, nothing is forgotten
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var data = p.getData(com.kragnoth.kskillsperks.perk.ModAttachments.DISCOVERIES);
+        var saved = Discoveries.CODEC.codec().encodeStart(ops, data).getOrThrow();
+        p.setData(com.kragnoth.kskillsperks.perk.ModAttachments.DISCOVERIES, Discoveries.CODEC.codec().parse(ops, saved).getOrThrow());
+        was = xp(p, "explorer");
+        Discoveries.look(p);
+        near(h, "after saving and loading", xp(p, "explorer") - was, 0);
+
+        // the stats other mods keep
+        for (Object[] c : new Object[][]{{"lootr:looted_stat", 3}, {"waystones:waystone_activated", 8}, {"goblintraders:trade_with_goblin", 2}}) {
+            var id = BuiltInRegistries.CUSTOM_STAT.getValue(Identifier.parse((String) c[0]));
+            if (id == null) continue;
+            was = xp(p, "explorer");
+            p.awardStat(net.minecraft.stats.Stats.CUSTOM.get(id));
+            near(h, (String) c[0], xp(p, "explorer") - was, (Integer) c[1]);
+        }
+        done(h);
+    }
+
+    /** A tree only learns from what belongs to it. */
+    private static void fittingExperience(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Mob zombie = EntityType.ZOMBIE.create(h.getLevel(), EntitySpawnReason.COMMAND);
+        int was = xp(p, "melee");
+        hit(p, p.damageSources().fall(), 6);
+        hit(p, p.damageSources().cactus(), 4);
+        near(h, "falling and cactus teach no melee", xp(p, "melee") - was, 0);
+        p.setHealth(p.getMaxHealth());
+        hit(p, p.damageSources().mobAttack(zombie), 6);
+        yes(h, "a zombie's blow pays melee " + (xp(p, "melee") - was), xp(p, "melee") > was);
+        was = xp(p, "melee");
+        p.awardStat(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.DAMAGE_BLOCKED_BY_SHIELD), 60);
+        near(h, "6 damage blocked", xp(p, "melee") - was, 3);
+
+        was = xp(p, "blood");
+        p.setHealth(4);
+        p.heal(10);
+        hit(p, p.damageSources().fall(), 4);
+        near(h, "healing and falling teach no blood magic", xp(p, "blood") - was, 0);
+
+        Mob cow = cow(h, p, 1, 0);
+        int ranged = xp(p, "ranged"), thaum = xp(p, "thaumaturgy");
+        var fire = h.getLevel().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.parse("thaumaturge:focus_fire")));
+        hit(cow, new DamageSource(fire, p), 10);
+        near(h, "a fire focus is not archery", xp(p, "ranged") - ranged, 0);
+        yes(h, "but thaumaturgy, " + (xp(p, "thaumaturgy") - thaum), xp(p, "thaumaturgy") > thaum);
+        shoot(p, cow);
+        yes(h, "an arrow pays ranged " + (xp(p, "ranged") - ranged), xp(p, "ranged") > ranged);
+        done(h);
+    }
+
+    private static void miningExperience(GameTestHelper h) {
+        var level = h.getLevel();
+        ServerPlayer p = player(h);
+        BlockPos at = h.absolutePos(new BlockPos(3, 3, 3));
+        Object[][] cases = {{Blocks.STONE, Items.NETHERITE_PICKAXE, 20, 3}, {Blocks.DEEPSLATE, Items.NETHERITE_PICKAXE, 20, 6}, {Blocks.OBSIDIAN, Items.NETHERITE_PICKAXE, 5, 5},
+                {Blocks.STONE, Items.AIR, 20, 0}, {Blocks.TORCH, Items.AIR, 20, 0}};
+        for (Object[] c : cases) {
+            int was = xp(p, "builder");
+            for (int i = 0; i < (Integer) c[2]; i++) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack((net.minecraft.world.item.Item) c[1]));
+                level.setBlock(at, ((Block) c[0]).defaultBlockState(), 2);
+                p.gameMode.destroyBlock(at);
+            }
+            int paid = xp(p, "builder") - was;
+            yes(h, c[2] + " x " + c[0] + " with " + c[1] + " paid " + paid + ", about " + c[3] + " wanted", Math.abs(paid - (Integer) c[3]) <= 1);
+        }
+        // 5 diamond ores: 1.5 for hardness, 7.5 to 17.5 for the 3 to 7 experience each drops
+        int was = xp(p, "builder");
+        for (int i = 0; i < 5; i++) {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_PICKAXE));
+            level.setBlock(at, Blocks.DIAMOND_ORE.defaultBlockState(), 2);
+            p.gameMode.destroyBlock(at);
+        }
+        int ore = xp(p, "builder") - was;
+        yes(h, "5 diamond ores paid " + ore + ", 8 to 20 wanted", ore >= 8 && ore <= 20);
+
+        // put down by hand, then mined
+        ServerPlayer q = player(h);
+        BlockPos on = h.absolutePos(new BlockPos(3, 1, 3));
+        level.setBlock(on, Blocks.STONE.defaultBlockState(), 2);
+        level.setBlock(on.above(), Blocks.AIR.defaultBlockState(), 2);
+        place(q, on, Blocks.OBSIDIAN);
+        yes(h, "obsidian placed", level.getBlockState(on.above()).is(Blocks.OBSIDIAN));
+        was = xp(q, "builder");
+        for (int i = 0; i < 5; i++) {
+            q.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.NETHERITE_PICKAXE));
+            level.setBlock(on.above(), Blocks.OBSIDIAN.defaultBlockState(), 2);
+            q.gameMode.destroyBlock(on.above());
+        }
+        near(h, "mining where you just placed", xp(q, "builder") - was, 0);
+        done(h);
+    }
+
+    private static void newerModsPay(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Object[][] cases = {{"engineer", Activity.TOOL_FORGED, "hephaestus_tools:pickaxe", 1.0, 10}, {"engineer", Activity.BLOCK_PLACED, "hephaestus:seared_bricks", 1.0, 1},
+                {"engineer", Activity.BLOCK_PLACED, "minecraft:stone", 1.0, 0}, {"blood", Activity.ADVANCEMENT, "neovitae:neovitae/hellfire_forge", 1.0, 25},
+                {"explorer", Activity.ADVANCEMENT, "minecraft:nether/root", 1.0, 25}, {"explorer", Activity.ADVANCEMENT, "create:root", 1.0, 0}};
+        for (Object[] c : cases) {
+            int before = xp(p, (String) c[0]);
+            Activities.report(p, (Activity) c[1], c[2], (Double) c[3]);
+            near(h, c[1] + " " + c[2], xp(p, (String) c[0]) - before, (Integer) c[4]);
+        }
+        if (net.neoforged.fml.ModList.get().isLoaded("hephaestus")) Castings.run(h, p);
+        if (net.neoforged.fml.ModList.get().isLoaded("forbidden_arcanus")) ForgeRitual.run(h, p);
+        done(h);
+    }
+
+    private static final class Castings {
+        static void run(GameTestHelper h, ServerPlayer p) {
+            for (String kind : List.of("seared_table", "seared_basin")) {
+                BlockPos at = h.absolutePos(new BlockPos(3, 2, 3));
+                h.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.getValue(Identifier.parse("hephaestus:" + kind)).defaultBlockState());
+                var be = h.getLevel().getBlockEntity(at);
+                int was = xp(p, "engineer");
+                if (be instanceof com.titammods.common.blockentities.TableBlockEntity t) {
+                    t.interact(p);
+                    near(h, "empty table", xp(p, "engineer") - was, 0);
+                    t.inventory.setStackInSlot(1, new ItemStack(Items.IRON_INGOT));
+                    t.interact(p);
+                } else if (be instanceof com.titammods.common.blockentities.BasinBlockEntity b) {
+                    b.inventory.setStackInSlot(0, new ItemStack(Items.IRON_BLOCK));
+                    b.interact(p);
+                } else h.fail("no block entity for " + kind);
+                near(h, "casting taken from " + kind, xp(p, "engineer") - was, 1);
+            }
+        }
+    }
+
+    private static final class ForgeRitual {
+        static void run(GameTestHelper h, ServerPlayer p) {
+            int was = xp(p, "thaumaturgy");
+            for (var trigger : BuiltInRegistries.TRIGGER_TYPES) {
+                if (trigger instanceof com.stal111.forbidden_arcanus.common.advancements.critereon.RitualCompletedTrigger t) t.trigger(p, Identifier.parse("forbidden_arcanus:eternal_stella"));
+            }
+            near(h, "forge ritual", xp(p, "thaumaturgy") - was, 25);
+        }
     }
 
     /** Does the real thing in the other mods and checks the trees got paid. */
