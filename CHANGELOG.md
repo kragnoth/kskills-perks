@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+- Fixes a bug of Catnip/Ponder 1.0.52: `catnip-client.toml` and `ponder-client.toml` were "corrected" at every launch, leaving
+  `.bak` files and sometimes looping, `indicatorScale` always went back to 1.0 and Ponder's options were never saved.
+
 ## 2.1.0
 - Farmer perks: `bumper_crop`, `twins`, `good_start`, `thrift`, `soft_step`, `harvest_moon`; and a farmer tree in
   `tools/gen_trees.py` that also uses `crop_growth`, `rancher` and `auto_replant`.

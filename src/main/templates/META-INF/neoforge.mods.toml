@@ -71,6 +71,10 @@ ordering="AFTER"
 side="BOTH"
 
 [[mixins]]
+config="${mod_id}.catnip.mixins.json"
+requiredMods=["catnip"]
+
+[[mixins]]
 config="${mod_id}.rightclickharvest.mixins.json"
 requiredMods=["rightclickharvest"]
 
