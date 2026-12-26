@@ -21,6 +21,9 @@ public final class ServerActions {
     private ServerActions() { }
 
     private static final Map<UUID, Long> DASH_READY = new HashMap<>();
+    /** Dash: nothing hurts the player before this game time. */
+    private static final Map<UUID, Long> DASH_SAFE = new HashMap<>();
+    private static final int DASH_SAFE_TICKS = 10;
     private static final Map<UUID, Long> PROSPECT_READY = new HashMap<>();
 
     public static void handle(ServerPlayer player, int action) {
@@ -45,7 +48,7 @@ public final class ServerActions {
                 long ready = DASH_READY.getOrDefault(player.getUUID(), 0L);
                 if (now + 5 < ready) return;
                 DASH_READY.put(player.getUUID(), now + PerksConfig.DASH_COOLDOWN.get());
-                player.invulnerableTime = Math.max(player.invulnerableTime, 10);
+                DASH_SAFE.put(player.getUUID(), now + DASH_SAFE_TICKS);
                 player.resetFallDistance();
             }
             case PerkActionPayload.DOUBLE_JUMP -> {
@@ -57,6 +60,11 @@ public final class ServerActions {
             case PerkActionPayload.PROSPECT -> prospect(player, now);
             default -> { }
         }
+    }
+
+    /** Whether a dash still protects this player at this game time. */
+    public static boolean dashSafe(UUID player, long now) {
+        return now < DASH_SAFE.getOrDefault(player, 0L);
     }
 
     private static void prospect(ServerPlayer player, long now) {
@@ -97,6 +105,7 @@ public final class ServerActions {
 
     public static void forget(UUID player) {
         DASH_READY.remove(player);
+        DASH_SAFE.remove(player);
         PROSPECT_READY.remove(player);
     }
 }

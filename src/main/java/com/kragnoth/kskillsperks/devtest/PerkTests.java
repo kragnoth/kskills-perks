@@ -8,9 +8,11 @@ import com.breakinblocks.neovitae.common.datacomponent.SpiritusType;
 import com.breakinblocks.neovitae.spiritus.PlayerSpiritusHandler;
 import com.breakinblocks.neovitae.util.helper.AnimaHelper;
 import com.kragnoth.kskillsperks.KSkillsPerks;
+import com.kragnoth.kskillsperks.net.PerkActionPayload;
 import com.kragnoth.kskillsperks.perk.Perk;
 import com.kragnoth.kskillsperks.perk.PerkManager;
 import com.kragnoth.kskillsperks.perk.ReachToggle;
+import com.kragnoth.kskillsperks.perk.ServerActions;
 import com.kragnoth.kskillsperks.perk.TradePerks;
 import com.kragnoth.kskillsperks.xp.Activities;
 import com.kragnoth.kskillsperks.xp.Activity;
@@ -98,6 +100,7 @@ public final class PerkTests {
         TESTS.put("reach_toggle", PerkTests::reachToggle);
         TESTS.put("guns_gain", PerkTests::gunsGain);
         TESTS.put("batch_and_net", PerkTests::batchAndNet);
+        TESTS.put("dash_protects", PerkTests::dashProtects);
         TESTS.put("activities_pay", PerkTests::activitiesPay);
         TESTS.forEach((name, fn) -> FUNCTIONS.register(name, () -> h -> safely(h, () -> fn.accept(h))));
         FUNCTIONS.register(modBus);
@@ -795,6 +798,25 @@ public final class PerkTests {
         n.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         hit(n, n.damageSources().fall(), 500);
         yes(h, "empty hands don't help", !n.isAlive());
+        h.succeed();
+    }
+
+    /** A dash is "untouchable for half a second": no hit counts, however hard, then all of them do again. */
+    private static void dashProtects(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        PerkManager.set(p, Perk.DASH, "test", 1, false); // straight from the reward: needs no trees
+        long now = p.level().getGameTime();
+        ServerActions.handle(p, PerkActionPayload.DASH);
+        for (int amount : new int[] {2, 6}) {
+            p.hurtServer(p.level(), p.damageSources().generic(), amount);
+            near(h, "health after a hit of " + amount + " while dashing", p.getHealth(), p.getMaxHealth());
+        }
+        yes(h, "safe for ten ticks", ServerActions.dashSafe(p.getUUID(), now + 9) && !ServerActions.dashSafe(p.getUUID(), now + 10));
+        p.hurtServer(p.level(), p.damageSources().fellOutOfWorld(), 4);
+        yes(h, "the void still hurts: " + p.getHealth(), p.getHealth() < p.getMaxHealth());
+        p.setHealth(p.getMaxHealth());
+        ServerActions.forget(p.getUUID());
+        yes(h, "without a dash a hit counts", hit(p, p.damageSources().generic(), 6) > 0);
         h.succeed();
     }
 

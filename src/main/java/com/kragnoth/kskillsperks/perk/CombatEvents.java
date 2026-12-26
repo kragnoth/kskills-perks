@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -52,6 +53,13 @@ public final class CombatEvents {
     private static boolean cleaving = false;
 
     // ------------------------------------------------------------------ incoming damage (before armor)
+    /** Dash: untouchable while it lasts. First, so a hit that never lands triggers nothing else. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onHitWhileDashing(LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && ServerActions.dashSafe(p.getUUID(), p.level().getGameTime())
+                && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity target = event.getEntity();

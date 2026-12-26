@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased (trees only)
+## 2.3.1
+- `dash` protects for half a second, as its text says. It protected from nothing before. The void and `/kill` still count.
 - `tools/gen_trees.py`: every tree is laid out as a picture of its theme (`tools/tree_shapes.py`); `--cross` gives the old shape.
 - Engineer learns from Blightworks advancements.
 
