@@ -33,7 +33,12 @@ public enum Perk {
     SCRUBBER, GROUNDING, CLEAR_HEAD, WELLSPRING, LEYBORN,
     // --- 2.1.0
     // Farmer (with CROP_GROWTH, RANCHER and AUTO_REPLANT)
-    BUMPER_CROP, TWINS, GOOD_START, THRIFT, SOFT_STEP, HARVEST_MOON;
+    BUMPER_CROP, TWINS, GOOD_START, THRIFT, SOFT_STEP, HARVEST_MOON,
+    // --- 2.3.0
+    // Engineer
+    BATCH_WORK,
+    // Builder
+    SAFETY_NET;
 
     public final String id = name().toLowerCase(Locale.ROOT);
 

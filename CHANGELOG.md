@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased (trees only)
+- `tools/gen_trees.py`: every tree is laid out as a picture of its theme (`tools/tree_shapes.py`); `--cross` gives the old shape.
+- Engineer learns from Blightworks advancements.
+
+## 2.3.0
+- Reach bonuses can be switched off with a key (default Y). Reach from gear stays. The trees give less of it: 2.5 blocks in
+  total, 0.5 for attacks.
+- Creative Arsenal's guns use `apothic_attributes:draw_speed` (faster reload) and `arrow_velocity` (faster bullets), and the
+  ranged tree gives `projectile_damage`, which counts for bullets as well as arrows.
+- Perks `batch_work` (10% for one more of a machine part you craft, tag `kskills_perks:batch_work`, never ingots, gems or
+  blocks of material) and `safety_net` (a deadly fall costs one held block and leaves half a heart).
+- `toll` gives +15% instead of +30%. Existing configs keep their old `toll_bonus`.
+- Activity `ore_mined`.
+- Trees: stronger axes and first melee points; engineer learns from steel, guns, concrete and ore, less from each Create
+  advancement; farmer pays more.
+
 ## 2.2.0
 - Explorer tree in `tools/gen_trees.py`, with `double_jump`, `wall_cling`, `magnet`, `hearth` and `dash`.
 - Builder also learns from mining: by hardness, with a bonus for blocks that drop experience. Blocks the player placed lately don't count.

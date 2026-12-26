@@ -10,6 +10,7 @@ import com.breakinblocks.neovitae.util.helper.AnimaHelper;
 import com.kragnoth.kskillsperks.KSkillsPerks;
 import com.kragnoth.kskillsperks.perk.Perk;
 import com.kragnoth.kskillsperks.perk.PerkManager;
+import com.kragnoth.kskillsperks.perk.ReachToggle;
 import com.kragnoth.kskillsperks.perk.TradePerks;
 import com.kragnoth.kskillsperks.xp.Activities;
 import com.kragnoth.kskillsperks.xp.Activity;
@@ -47,6 +48,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -92,6 +95,9 @@ public final class PerkTests {
         TESTS.put("blood_perks", PerkTests::bloodPerks);
         TESTS.put("thaumaturgy_perks", PerkTests::thaumaturgyPerks);
         TESTS.put("hooks_apply", PerkTests::hooksApply);
+        TESTS.put("reach_toggle", PerkTests::reachToggle);
+        TESTS.put("guns_gain", PerkTests::gunsGain);
+        TESTS.put("batch_and_net", PerkTests::batchAndNet);
         TESTS.put("activities_pay", PerkTests::activitiesPay);
         TESTS.forEach((name, fn) -> FUNCTIONS.register(name, () -> h -> safely(h, () -> fn.accept(h))));
         FUNCTIONS.register(modBus);
@@ -152,7 +158,6 @@ public final class PerkTests {
     private static ServerPlayer learn(GameTestHelper h, ServerPlayer p, Perk perk) {
         for (String t : TREES) {
             for (var skill : tree(t).streamSkills().toList()) {
-                if (!t.equals("farmer") && !skill.getId().endsWith("_5") && !skill.getId().startsWith("special_")) continue;
                 boolean before = PerkManager.has(p, perk);
                 skill.unlock(p);
                 if (!before && PerkManager.has(p, perk)) {
@@ -319,7 +324,10 @@ public final class PerkTests {
         int back = r.getInventory().countItem(Items.ARROW);
         yes(h, "recover gives back about 70 of 200: " + back, back > 40 && back < 105);
         ServerPlayer t = learn(h, player(h), Perk.THREEFOLD);
-        for (double want : new double[]{10, 10, 17.5, 10, 10, 17.5}) near(h, "threefold", shoot(t, cow), want);
+        // the skill with this perk stands on one with more projectile damage
+        double more = BuiltInRegistries.ATTRIBUTE.get(Identifier.parse("apothic_attributes:projectile_damage"))
+                .filter(a -> t.getAttributes().hasAttribute(a)).map(t::getAttributeValue).orElse(1.0);
+        for (double want : new double[]{10, 10, 17.5, 10, 10, 17.5}) near(h, "threefold", shoot(t, cow), want * more);
         cow.discard();
         low.discard();
         done(h);
@@ -520,7 +528,7 @@ public final class PerkTests {
             herd.forEach(net.minecraft.world.entity.Entity::discard);
         }
         yes(h, "twins: " + born + " born from 100 pairs, about 125 wanted", born > 108 && born < 145);
-        near(h, "breeding stops paying at 40 a minute, and the first pair is an advancement", xp(p, "farmer") - before, 40 + 25);
+        near(h, "breeding stops paying at 60 a minute, and the first pair is an advancement", xp(p, "farmer") - before, 60 + 30);
         lying(h, Items.WHEAT);
         done(h);
     }
@@ -541,7 +549,7 @@ public final class PerkTests {
             p.gameMode.destroyBlock(at);
         }
         int broken = xp(p, "farmer") - was;
-        yes(h, "10 ripe wheat broken pay " + broken + ", 5 or 6 wanted", broken == 5 || broken == 6);
+        yes(h, "10 ripe wheat broken pay " + broken + ", 13 to 15 wanted", broken >= 13 && broken <= 15);
 
         // harvested in place, through the pack's right click mod
         was = xp(p, "farmer");
@@ -552,7 +560,7 @@ public final class PerkTests {
         }
         yes(h, "right click replants: " + level.getBlockState(at), level.getBlockState(at).equals(wheat(0)));
         int clicked = xp(p, "farmer") - was;
-        yes(h, "10 ripe wheat right-clicked pay " + clicked + ", 4 to 6 wanted", clicked >= 4 && clicked <= 6);
+        yes(h, "10 ripe wheat right-clicked pay " + clicked + ", 11 to 14 wanted", clicked >= 11 && clicked <= 14);
 
         // a mixed field pays more than one crop: 200 of one kind against 40 each of five
         ServerPlayer one = player(h), five = player(h);
@@ -573,7 +581,7 @@ public final class PerkTests {
             level.setBlock(at.north(), Blocks.ATTACHED_MELON_STEM.defaultBlockState().setValue(net.minecraft.world.level.block.AttachedStemBlock.FACING, Direction.SOUTH), 2);
             q.gameMode.destroyBlock(at);
         }
-        near(h, "melons on the stem pay (5 x 0.6, falling a little)", xp(q, "farmer") - was, 2);
+        near(h, "melons on the stem pay (5 x 1.5, falling a little)", xp(q, "farmer") - was, 7);
 
         // bumper crop, both ways of harvesting
         ServerPlayer lucky = learn(h, player(h), Perk.BUMPER_CROP);
@@ -618,7 +626,7 @@ public final class PerkTests {
                 p.gameMode.useItemOn(p, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
             }
             int paid = xp(p, "farmer") - was;
-            yes(h, "10 cultivar harvests pay " + paid + ", 5 or 6 wanted", (paid == 5 || paid == 6) && !crop.isMature());
+            yes(h, "10 cultivar harvests pay " + paid + ", 13 to 15 wanted", (paid >= 13 && paid <= 15) && !crop.isMature());
             was = xp(p, "farmer");
             for (int i = 0; i < 3; i++) {
                 level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
@@ -655,7 +663,7 @@ public final class PerkTests {
         near(h, "debt", melee(d, cow), 12.5);
         ServerPlayer t = learn(h, player(h), Perk.TOLL);
         t.setHealth(t.getMaxHealth());
-        near(h, "toll", melee(t, cow), 13);
+        near(h, "toll", melee(t, cow), 11.5);
         near(h, "toll costs", t.getMaxHealth() - t.getHealth(), 1);
         near(h, "toll only at full health", melee(t, cow), 10);
         ServerPlayer s = learn(h, player(h), Perk.SECOND_HEART);
@@ -704,6 +712,92 @@ public final class PerkTests {
     }
 
     /** Every optional hook really is in the class it was written for; the config lets a mismatch pass silently in play. */
+    /** The key takes the reach of skills away and gives it back, and leaves other reach alone. */
+    private static void reachToggle(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        var block = p.getAttribute(Attributes.BLOCK_INTERACTION_RANGE);
+        double plain = block.getValue(), arm = p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+        for (String t : TREES) tree(t).streamSkills().toList().forEach(s -> s.unlock(p));
+        near(h, "block reach from every tree", block.getValue() - plain, 2.5);
+        near(h, "attack reach from every tree", p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE) - arm, 0.5);
+        block.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(KSkillsPerks.id("test_gear"), 1, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        ReachToggle.toggle(p);
+        near(h, "switched off, gear stays", block.getValue(), plain + 1);
+        near(h, "attack reach off", p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), arm);
+        tree("builder").resetSkills(p);
+        ticks(p, 12);
+        near(h, "still right after a reset", block.getValue(), plain + 1);
+        ReachToggle.toggle(p);
+        near(h, "attack reach back on", p.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE), arm + 0.5);
+        h.succeed();
+    }
+
+    /** A real gun, fired and reloaded with and without the ranged tree. */
+    private static void gunsGain(GameTestHelper h) {
+        var type = BuiltInRegistries.ITEM.stream().filter(i -> i.getClass().getName().endsWith("arsenal.GunItem")).toList();
+        yes(h, "guns found: " + type.size(), !type.isEmpty());
+        double[] dealt = new double[2], speed = new double[2];
+        int[] reload = new int[2];
+        try {
+            Class<?> gunClass = type.getFirst().getClass();
+            var stats = gunClass.getMethod("stats", ItemStack.class);
+            Item gun = type.stream().filter(i -> BuiltInRegistries.ITEM.getKey(i).getPath().contains("revolver")).findFirst().orElse(type.getFirst());
+            ItemStack stack = new ItemStack(gun);
+            Object s = stats.invoke(null, stack);
+            var ticksOf = gunClass.getDeclaredMethod("playerTicks", Player.class, int.class);
+            ticksOf.setAccessible(true);
+            var discharge = Arrays.stream(gunClass.getDeclaredMethods()).filter(m -> m.getName().equals("discharge")).findFirst().orElseThrow();
+            for (int i = 0; i < 2; i++) {
+                ServerPlayer p = player(h);
+                if (i == 1) tree("ranged").streamSkills().filter(k -> !k.getId().startsWith("special_") && !k.getId().equals("point_5")).toList().forEach(k -> k.unlock(p));
+                if (i == 1) tree("ranged").streamSkills().filter(k -> k.getId().equals("point_5")).toList().forEach(k -> k.unlock(p));
+                noChance(p);
+                reload[i] = (Integer) ticksOf.invoke(null, p, 100);
+                Vec3 eye = p.getEyePosition();
+                discharge.invoke(null, h.getLevel(), p, stack, s, eye, eye, 0f, 0f, 0f);
+                var bullets = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, p.getBoundingBox().inflate(4), b -> b.getOwner() == p);
+                yes(h, "a bullet left the barrel", !bullets.isEmpty());
+                speed[i] = bullets.getFirst().getDeltaMovement().length();
+                Mob cow = cow(h, p, 0, 0);
+                var source = new DamageSource(h.getLevel().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.parse("creative_arsenal:bullet"))), bullets.getFirst(), p);
+                dealt[i] = hit(cow, source, 10);
+                bullets.forEach(net.minecraft.world.entity.Entity::discard);
+                cow.discard();
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        near(h, "bullet damage with the ranged tree", dealt[1] / dealt[0], 1.35);
+        near(h, "bullet speed with the ranged tree", speed[1] / speed[0], 1.25);
+        near(h, "100 ticks of reloading become", reload[1], 71);
+        h.succeed();
+    }
+
+    private static void batchAndNet(GameTestHelper h) {
+        ServerPlayer p = learn(h, player(h), Perk.BATCH_WORK);
+        Item cog = BuiltInRegistries.ITEM.getValue(Identifier.parse("create:cogwheel"));
+        for (int i = 0; i < 1000; i++) net.neoforged.neoforge.event.EventHooks.firePlayerCraftingEvent(p, new ItemStack(cog), new net.minecraft.world.SimpleContainer(9));
+        ticks(p, 1);
+        int extra = p.getInventory().countItem(cog);
+        yes(h, "about 100 extra cogwheels from 1000: " + extra, extra > 65 && extra < 140);
+        for (int i = 0; i < 300; i++) net.neoforged.neoforge.event.EventHooks.firePlayerCraftingEvent(p, new ItemStack(Items.IRON_INGOT), new net.minecraft.world.SimpleContainer(9));
+        ticks(p, 1);
+        near(h, "no extra ingots", p.getInventory().countItem(Items.IRON_INGOT), 0);
+
+        ServerPlayer n = learn(h, player(h), Perk.SAFETY_NET);
+        n.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COBBLESTONE, 5));
+        hit(n, n.damageSources().fall(), 500);
+        yes(h, "a deadly fall is survived with " + n.getHealth(), n.isAlive() && n.getHealth() >= 0.9f);
+        near(h, "for one block", n.getMainHandItem().getCount(), 4);
+        n.setHealth(n.getMaxHealth());
+        hit(n, n.damageSources().fall(), 4);
+        near(h, "a small fall costs none", n.getMainHandItem().getCount(), 4);
+        n.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        hit(n, n.damageSources().fall(), 500);
+        yes(h, "empty hands don't help", !n.isAlive());
+        h.succeed();
+    }
+
     private static void hooksApply(GameTestHelper h) {
         String t = "com.leclowndu93150.thaumaturge.content.", n = "com.breakinblocks.neovitae.";
         List<String> missing = new ArrayList<>();
@@ -720,6 +814,7 @@ public final class PerkTests {
         String he = "com.titammods.";
         java.util.Map.of("hephaestus", List.of(he + "common.blockentities.TableBlockEntity", he + "common.blockentities.BasinBlockEntity"),
                 "hephaestus_tools", List.of(he + "hephaestus_tools.tables.menu.WorkbenchMenu", he + "hephaestus_tools.tables.menu.ArsenalTableMenu"),
+                "creative_arsenal", List.of("com.kragnoth.creativearsenal.content.arsenal.GunItem"),
                 "forbidden_arcanus", List.of("com.stal111.forbidden_arcanus.common.advancements.critereon.RitualCompletedTrigger")).forEach((mod, classes) -> {
             if (net.neoforged.fml.ModList.get().isLoaded(mod)) for (String c : classes) {
                 try {
@@ -887,6 +982,11 @@ public final class PerkTests {
 
     private static final class Castings {
         static void run(GameTestHelper h, ServerPlayer p) {
+            // the first iron ingot is an advancement of Creative Engineering, which pays on its own
+            p.getInventory().add(new ItemStack(Items.IRON_INGOT));
+            p.getInventory().add(new ItemStack(Items.IRON_BLOCK));
+            p.inventoryMenu.broadcastChanges();
+            nextTick();
             for (String kind : List.of("seared_table", "seared_basin")) {
                 BlockPos at = h.absolutePos(new BlockPos(3, 2, 3));
                 h.getLevel().setBlockAndUpdate(at, BuiltInRegistries.BLOCK.getValue(Identifier.parse("hephaestus:" + kind)).defaultBlockState());
@@ -953,7 +1053,7 @@ public final class PerkTests {
         yes(h, "self sacrifice: altar holds " + tile.getMainTank() + " EV, paid " + (xp(p, "blood") - was), tile.getMainTank() > 0 && xp(p, "blood") > was);
 
         // the rest through the reporting call, to check what the trees make of the numbers
-        Object[][] cases = {{"engineer", Activity.ADVANCEMENT, "create:andesite_alloy", 1.0, 40}, {"engineer", Activity.ADVANCEMENT, "minecraft:story/root", 1.0, 0},
+        Object[][] cases = {{"engineer", Activity.ADVANCEMENT, "create:andesite_alloy", 1.0, 15}, {"engineer", Activity.ADVANCEMENT, "minecraft:story/root", 1.0, 0},
                 {"thaumaturgy", Activity.RESEARCH_COMPLETED, "thaumaturge:x", 1.0, 30}, {"thaumaturgy", Activity.INFUSION_CRAFT, "a:b", 80.0, 25}, {"thaumaturgy", Activity.SPELL_CAST, null, 5.0, 1},
                 {"blood", Activity.ALTAR_CRAFT, "a:b", 2.0, 10}, {"blood", Activity.RITUAL_ACTIVATED, "a", 10000.0, 35}, {"blood", Activity.DUNGEON_ROOM, null, 1.0, 20}};
         for (Object[] c : cases) {

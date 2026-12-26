@@ -37,6 +37,7 @@ public final class ServerActions {
                         ? Component.literal("Item Magnet: OFF").withStyle(ChatFormatting.RED)
                         : Component.literal("Item Magnet: ON").withStyle(ChatFormatting.GREEN));
             }
+            case PerkActionPayload.REACH_TOGGLE -> ReachToggle.toggle(player);
             case PerkActionPayload.DASH -> {
                 if (!PerkManager.has(player, Perk.DASH)) return;
                 // Movement itself is applied on the client (players move client-side); the server grants

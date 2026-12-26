@@ -24,11 +24,18 @@ Numbers are the defaults; change them in `kskills_perks-common.toml`.
 |---|---|
 | Melee | `shockwave` hard landings hurt and throw back enemies · `charge` +50% after 1.5s of sprinting · `riposte` +40% within 3s of being hit · `grudge` +5% per hit in a row on one target, up to 30% · `unbroken` halves a hit over half your health, once a minute |
 | Ranged | `pin` Slowness II · `high_ground` +25% from 4 blocks above · `stillness` +35% after standing still for 2s · `recover` 35% to get the arrow back · `threefold` every third hit in a row +75% |
-| Engineer | `chute` mined drops go to the inventory · `machine_hum` Haste near a turning Create machine · `deep_shift` +25% mining speed below y 0 · `heatproof` half fire damage · `tune_up` held tools repair near a turning machine · `safety_rated` Create's machines can't hurt you, half explosion damage |
-| Builder | `spare_parts` 10% to get the block back (tag `kskills_perks:spare_parts`) · `rhythm` Speed and Haste every 10 blocks · `sure_hands` 75% less fall damage holding a block · `site_lamp` Night Vision holding a light · `rigging` sneak in mid-air to fall slowly |
+| Engineer | `chute` mined drops go to the inventory · `machine_hum` Haste near a turning Create machine · `deep_shift` +25% mining speed below y 0 · `heatproof` half fire damage · `tune_up` held tools repair near a turning machine · `batch_work` (2.3.0) 10% for one more of a machine part you craft (tag `kskills_perks:batch_work`) · `safety_rated` Create's machines can't hurt you, half explosion damage |
+| Builder | `spare_parts` 10% to get the block back (tag `kskills_perks:spare_parts`) · `rhythm` Speed and Haste every 10 blocks · `sure_hands` 75% less fall damage holding a block · `site_lamp` Night Vision holding a light · `rigging` sneak in mid-air to fall slowly · `safety_net` (2.3.0) a deadly fall costs one held block and leaves half a heart |
 | Farmer (2.1.0) | `crop_growth` 1-3 plants near you get extra growth ticks (radius 5/7/9; about 3x, 4x and 8x normal) · `harvest_moon` half as much extra growth again at night · `good_start` what you sow starts a third grown · `bumper_crop` 20% for a ripe crop's produce twice · `soft_step` no trampling near you, farmland within 7 blocks stays wet · `thrift` 35% to get bone meal back · `twins` 25% for a second baby · `rancher` babies grow three times as fast · `auto_replant` |
-| Blood | `open_vein` damage taken adds EV to the Anima · `gleaner` kills fill a Spiritus gem · `debt` +25% below 40% health · `toll` +30% at full health for half a heart · `second_heart` Regeneration II below 30%, once a minute |
+| Blood | `open_vein` damage taken adds EV to the Anima · `gleaner` kills fill a Spiritus gem · `debt` +25% below 40% health · `toll` +15% at full health for half a heart · `second_heart` Regeneration II below 30%, once a minute |
 | Thaumaturgy | `scrubber` cleans flux · `grounding` half magic damage · `clear_head` shakes off three warp effects · `wellspring` kills give vis to the aura · `leyborn` Regeneration and Speed in a strong aura |
+
+### Reach
+Y switches the reach bonuses of all skills off and on (gear keeps its own); the choice is saved with the player.
+
+### Guns
+With Creative Arsenal and Apothic Attributes, guns reload by `draw_speed` and shoot by `arrow_velocity`. `projectile_damage`
+counts for bullets without help; `arrow_damage` doesn't.
 
 ### Perks from 1.x
 Still available: see `Perk.java`. They cover farming, machines, item magnet, hearth, ores, combat and movement (dash,
@@ -50,6 +57,7 @@ double jump, wall cling).
 | Mod | Activities |
 |---|---|
 | any | `advancement` (with `id_prefix` one mod's advancements, e.g. `create:`), `block_placed`, `block_mined` (amount: hardness), `block_experience` (amount: experience the block dropped), `crop_harvested` (ripe crops only, broken or right-clicked), `animal_bred`. The last two give an amount of 1 that falls towards 0.2 the more of the same kind the player did lately |
+| any (2.3.0) | `ore_mined` (blocks in `#c:ores`) |
 | any (2.2.0) | `biome_discovered`, `structure_discovered` (1 for a new kind, 0.3 for another of a known kind), `dimension_discovered`, `area_explored` (squares of 64x64 blocks): once per player, saved with the player. `stat`: another mod's custom statistic rose, e.g. `id_prefix` `lootr:looted_stat` |
 | Hephaestus | `tool_forged` (not repairs), `casting_taken` (by hand) |
 | Forbidden & Arcanus | `forge_ritual` |

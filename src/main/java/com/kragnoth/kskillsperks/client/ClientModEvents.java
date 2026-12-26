@@ -23,6 +23,9 @@ public final class ClientModEvents {
     public static final KeyMapping PROSPECT = new KeyMapping("key.kskills_perks.prospect", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
 
+    public static final KeyMapping REACH = new KeyMapping("key.kskills_perks.reach", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
+
     /** Ponder scenes for other mods' items (Thaumaturge), only when the Ponder library (Create 6) is installed. */
     @SubscribeEvent
     public static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
@@ -37,5 +40,6 @@ public final class ClientModEvents {
         event.register(MAGNET);
         event.register(DASH);
         event.register(PROSPECT);
+        event.register(REACH);
     }
 }

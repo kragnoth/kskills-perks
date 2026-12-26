@@ -44,6 +44,7 @@ public final class ClientGameEvents {
         long now = mc.level.getGameTime();
 
         while (ClientModEvents.MAGNET.consumeClick()) send(PerkActionPayload.MAGNET_TOGGLE);
+        while (ClientModEvents.REACH.consumeClick()) send(PerkActionPayload.REACH_TOGGLE);
         while (ClientModEvents.PROSPECT.consumeClick()) send(PerkActionPayload.PROSPECT);
         while (ClientModEvents.DASH.consumeClick()) tryDash(player, now);
 

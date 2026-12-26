@@ -82,6 +82,7 @@ public final class TradePerks {
         State s = STATES.get(p.getUUID());
         if (s != null && s.spots.contains(event.getPos().asLong())) return; // placing and breaking the same block teaches nothing
         var id = BuiltInRegistries.BLOCK.getKey(event.getState().getBlock());
+        if (event.getState().is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) Activities.report(p, Activity.ORE_MINED, id);
         Activities.report(p, Activity.BLOCK_MINED, id, event.getState().getDestroySpeed(event.getLevel(), event.getPos()));
         Activities.report(p, Activity.BLOCK_EXPERIENCE, id, event.getDroppedExperience());
     }
@@ -103,6 +104,37 @@ public final class TradePerks {
             // crushing wheels, drills, saws, fans, trains
             if (event.getSource().typeHolder().unwrapKey().filter(k -> k.identifier().getNamespace().equals("create")).isPresent()) event.setCanceled(true);
             else if (event.getSource().is(DamageTypeTags.IS_EXPLOSION)) event.setAmount((float) (event.getAmount() * (1 - PerksConfig.SAFETY_BLAST_REDUCTION.get())));
+        }
+    }
+
+    /** Machine parts and the like, never ingots, gems or anything that turns back into what it was made of. */
+    public static final TagKey<net.minecraft.world.item.Item> BATCH = TagKey.create(Registries.ITEM, KSkillsPerks.id("batch_work"));
+
+    @SubscribeEvent
+    public static void onCrafted(PlayerEvent.ItemCraftedEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || p instanceof net.neoforged.neoforge.common.util.FakePlayer || p.hasInfiniteMaterials()) return;
+        ItemStack made = event.getCrafting();
+        if (made.isEmpty() || made.getMaxStackSize() == 1 || !made.is(BATCH)
+                || made.is(net.neoforged.neoforge.common.Tags.Items.INGOTS) || made.is(net.neoforged.neoforge.common.Tags.Items.NUGGETS) || made.is(net.neoforged.neoforge.common.Tags.Items.STORAGE_BLOCKS)
+                || made.is(net.neoforged.neoforge.common.Tags.Items.GEMS) || made.is(net.neoforged.neoforge.common.Tags.Items.RAW_MATERIALS) || !PerkManager.has(p, Perk.BATCH_WORK)
+                || p.getRandom().nextDouble() >= PerksConfig.BATCH_CHANCE.get()) return;
+        ItemStack extra = made.copyWithCount(1);
+        STATES.computeIfAbsent(p.getUUID(), u -> new State()).spare.add(extra); // next tick, once the crafting grid is settled
+        p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ITEM_PICKUP, net.minecraft.sounds.SoundSource.PLAYERS, 0.4f, 1.4f);
+    }
+
+    /** Safety Net: a block in hand is spent on a fall that would have killed. */
+    @SubscribeEvent
+    public static void onDeadlyFall(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !event.getSource().is(DamageTypeTags.IS_FALL)
+                || event.getNewDamage() < p.getHealth() || !PerkManager.has(p, Perk.SAFETY_NET)) return;
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack held = p.getItemInHand(hand);
+            if (!(held.getItem() instanceof BlockItem)) continue;
+            held.consume(1, p);
+            event.setNewDamage(Math.max(0, p.getHealth() - 1));
+            p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.WOOL_FALL, net.minecraft.sounds.SoundSource.PLAYERS, 1f, 0.8f);
+            return;
         }
     }
 

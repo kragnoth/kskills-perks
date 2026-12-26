@@ -19,6 +19,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Boolean>> MAGNET_OFF = REGISTER.register("magnet_off",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL.fieldOf("value")).copyOnDeath().build());
 
+    /** Reach from skills switched off with the toggle key. */
+    public static final Supplier<AttachmentType<Boolean>> REACH_OFF = REGISTER.register("reach_off",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL.fieldOf("value")).copyOnDeath().build());
+
     /** Biomes, structures and places already seen (experience for exploring). */
     public static final Supplier<AttachmentType<com.kragnoth.kskillsperks.xp.Discoveries>> DISCOVERIES = REGISTER.register("discoveries",
             () -> AttachmentType.builder(() -> new com.kragnoth.kskillsperks.xp.Discoveries()).serialize(com.kragnoth.kskillsperks.xp.Discoveries.CODEC).copyOnDeath().build());

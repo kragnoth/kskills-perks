@@ -5,3 +5,4 @@ run/
 *.iml
 out/
 libs/*.jar
+__pycache__/

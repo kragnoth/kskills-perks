@@ -16,6 +16,8 @@ public enum Activity {
     BLOCK_PLACED,
     /** A block was mined with a tool that gets its drops, not one this player put there lately [block id, its hardness]. */
     BLOCK_MINED,
+    /** The same, for blocks in #c:ores [block id, 1]. */
+    ORE_MINED,
     /** The same, for blocks that drop experience [block id, experience dropped]. */
     BLOCK_EXPERIENCE,
 

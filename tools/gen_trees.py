@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Writes the eight kskills trees (melee, ranged, engineer, builder, farmer, explorer, blood, thaumaturgy) for a 26.1.2 pack.
 
-    gen_trees.py <pack minecraft folder> <output folder>      # e.g. <pack>/kubejs/data/kskills; the output folder is replaced
+    gen_trees.py <pack minecraft folder> <output folder> [--cross]      # e.g. <pack>/kubejs/data/kskills; the output folder is replaced
+
+Each tree is drawn as a picture of its theme (tree_shapes.py). --cross gives every tree the old plain cross instead. Only the positions
+differ between the two, so switching costs nobody any points.
 
 Reads item, attribute and recipe ids from KubeJS' export (/kubejs export in game), and stops being happy (PROBLEMS) when an id is
 missing or the health and armor totals stop matching full netherite under Apothic Attributes.
 """
 import sys
 import json,glob,os,re,collections,shutil,difflib,zipfile
+import tree_shapes
+CROSS="--cross" in sys.argv; sys.argv=[a for a in sys.argv if a!="--cross"]
 I=sys.argv[1]; E=I+"/local/kubejs/export"
 OUT=os.path.abspath(sys.argv[2]); assert os.path.basename(OUT)=="kskills", "the output folder is replaced, so it must be called kskills"
 ITEMS=set(json.load(open(E+"/registries/item.json"))); ATTR=set(json.load(open(E+"/registries/attribute.json")))
@@ -25,7 +30,7 @@ A={ # short: id, operation, how it is shown
 "sweep":("minecraft:sweeping_damage_ratio","add",P("Sweeping Damage")),"wmine":("minecraft:submerged_mining_speed","add",P("Underwater Mining Speed")),
 "swim":("neoforge:swim_speed","multiply_base",P("Swim Speed")),
 "crit":("apothic_attributes:crit_chance","add",P("Critical Chance")),"critd":("apothic_attributes:crit_damage","add",P("Critical Damage")),"dodge":("apothic_attributes:dodge_chance","add",P("Dodge Chance")),
-"arrow":("apothic_attributes:arrow_damage","add",P("Arrow Damage")),"avel":("apothic_attributes:arrow_velocity","add",P("Arrow Velocity")),"draw":("apothic_attributes:draw_speed","add",P("Draw Speed")),
+"arrow":("apothic_attributes:projectile_damage","add",P("Projectile Damage")),"avel":("apothic_attributes:arrow_velocity","add",P("Arrow and Bullet Speed")),"draw":("apothic_attributes:draw_speed","add",P("Draw and Reload Speed")),
 "xp":("apothic_attributes:experience_gained","add",P("Experience Gained")),"heal":("apothic_attributes:healing_received","add",P("Healing Received")),"steal":("apothic_attributes:life_steal","add",P("Life Steal")),
 "over":("apothic_attributes:overheal","add",P("Overheal")),"ghost":("apothic_attributes:ghost_health","add",N("Ghost Health")),"fire":("apothic_attributes:fire_damage","add",N("Fire Damage")),"cold":("apothic_attributes:cold_damage","add",N("Cold Damage")),
 "shred":("apothic_attributes:armor_shred","add",P("Armor Shred")),"exec":("apothic_attributes:current_hp_damage","add",P("Current Health Damage")),
@@ -53,11 +58,11 @@ TREES={
   ("Blood Up","minecraft:blaze_powder","frenzy","Kills grant Strength I and Speed I for 6s","One down, and you're just warm.")],
  cap=(0,"laststand","A killing blow leaves you at half a heart instead (every 5 minutes)"),
  b={"Stance":[("Wide Feet","minecraft:leather_boots","hp 1","Hard to tip over."),("Planted","minecraft:cobblestone","kbres .1","You are part of the floor."),("Thick Hide","minecraft:rabbit_hide","armor 1","It grew back tougher."),("Braced","minecraft:iron_chestplate","armor 1,tough 1","Breathe out as it lands."),("Old Scars","minecraft:leather","hp 1,tough 1","Each one is a lesson."),("Still Standing","minecraft:totem_of_undying","armor 1,tough 1,kbres .1","They tell this one in taverns.")],
-  "Edge":[("Honed","minecraft:grindstone","sword .05","Shave with it, if you like."),("Half Step","minecraft:iron_boots","hitreach .25","Longer than it looks."),("Balanced Grip","minecraft:stick","aspd .04","Two fingers, not five."),("Longer Lunge","minecraft:iron_spear","hitreach .25,sword .05","Back foot does the work."),("Tempo","minecraft:clock","aspd .06","One, two. One, two."),("Swordmaster","minecraft:diamond_sword","sword .15,aspd .06,dmg 1","It weighs nothing now.")],
-  "Weight":[("Heavy Swing","minecraft:stone_axe","axed .05","Let it fall."),("Split Shield","minecraft:oak_planks","shred .05","Wood, straps, wrist."),("Follow the Haft","minecraft:iron_axe","axed .05,sweep .1","Around and back."),("Crater","minecraft:cracked_stone_bricks","shred .05,dmg .5","The ground felt it too."),("Knuckles","minecraft:iron_nugget","dmg .5","For when the axe is stuck."),("Wrecking Hand","minecraft:mace","axed .15,shred .1,dmg 1","Doors are a suggestion.")],
+  "Edge":[("Honed","minecraft:grindstone","sword .1","Shave with it, if you like."),("Half Step","minecraft:iron_boots","hitreach .25","Longer than it looks."),("Balanced Grip","minecraft:stick","aspd .04","Two fingers, not five."),("Longer Lunge","minecraft:iron_spear","hitreach .25,sword .05","Back foot does the work."),("Tempo","minecraft:clock","aspd .06","One, two. One, two."),("Swordmaster","minecraft:diamond_sword","sword .1,aspd .06,dmg 1","It weighs nothing now.")],
+  "Weight":[("Heavy Swing","minecraft:stone_axe","axed .1","Let it fall."),("Split Shield","minecraft:oak_planks","shred .05","Wood, straps, wrist."),("Follow the Haft","minecraft:iron_axe","axed .1,sweep .1","Around and back."),("Crater","minecraft:cracked_stone_bricks","shred .05,dmg .5","The ground felt it too."),("Knuckles","minecraft:iron_nugget","dmg .5","For when the axe is stuck."),("Wrecking Hand","minecraft:mace","axed .25,shred .1,dmg 1","Doors are a suggestion.")],
   "Nerve":[("Tell","minecraft:spider_eye","crit .02","They always look first."),("Soft Spot","minecraft:bone","critd .1","Under the ribs."),("Cold Read","minecraft:ender_eye","crit .02","You've met this one before."),("Between Heartbeats","minecraft:redstone","critd .1,dodge .02","There's plenty of time."),("Unblinking","minecraft:fermented_spider_eye","crit .03","It makes them nervous."),("Killing Calm","minecraft:wither_rose","crit .04,critd .2,exec .02","No anger in it at all.")]}),
 "ranged":dict(title="Ranged",color="#64b5f6",bgf="minecraft:textures/block/stripped_spruce_log.png",icon="minecraft:bow",
- desc="They never saw you. Levels from hitting with arrows and other projectiles, and from target practice.",
+ desc="They never saw you. Levels from hitting with arrows, bullets and other projectiles, and from target practice. Every bonus works for guns too.",
  root=("First Arrow","minecraft:arrow","arrow .05","It went somewhere."),
  perks=[("Hunter's Mark","minecraft:spectral_arrow","mark","Projectile hits make a target glow for 8s; glowing targets take +20% from you","Now everyone can see it."),
   ("Far Eye","minecraft:spyglass","longshot","+2% projectile damage per block past 10, up to +40%","Allow for wind."),
@@ -76,32 +81,32 @@ TREES={
   ("Mind the Edge",C+"sand_paper","careful","30% chance that mining a block doesn't wear your tool","Sharp because you kept it sharp."),
   ("Stoker's Skin",C+"blaze_burner","stoker","Fire and lava damage halved","You barely notice anymore.")],
  cap=(2,"geode","1% chance that mined stone hides raw metal, lapis, redstone or a diamond"),
- b={"Machines":[("Spanner",C+"wrench","reach .5","Righty tighty."),("Backlash",C+"cogwheel","brk .05","A little slack, never none."),("True Shaft",C+"shaft","reach .5","Roll it on glass to check."),("Flywheel",C+"flywheel","aspd .04,brk .05","Hard to start. Harder to stop."),("Clutchwork",C+"clutch","repair -.1","Let go at the right time."),("Chief Engineer",C+"precision_mechanism","reach .5,brk .15,xp .1","If it moves, it's yours.")],
+ b={"Machines":[("Spanner",C+"wrench","brk .05","Righty tighty."),("Backlash",C+"cogwheel","brk .05","A little slack, never none."),("True Shaft",C+"shaft","@batch_work","Roll it on glass to check."),("Flywheel",C+"flywheel","aspd .04,brk .05","Hard to start. Harder to stop."),("Clutchwork",C+"clutch","repair -.1","Let go at the right time."),("Chief Engineer",C+"precision_mechanism","brk .15,luck .25,xp .1","If it moves, it's yours.")],
   "Plating":[("Leather Apron","minecraft:leather","burn -.1","Pockets full of screws."),("Sheet Metal",C+"iron_sheet","armor 1","Mind the corners."),("Hard Hat",C+"copper_diving_helmet","tough 1","Mandatory."),("Rivets","minecraft:copper_nugget","tough 1,hp 1","A hundred small promises."),("Counterweight","minecraft:anvil","kbres .1","It has to balance."),("Boilerplate",C+"fluid_tank","armor 1,tough 1,burn -.2","Rated for much worse.")],
   "Mining":[("Good Pick","minecraft:iron_pickaxe","pick .1","It rings when it's right."),("Sorted Spoil","minecraft:gravel","umax 8,shovel .1","Ore left, rubble right."),("Second Wind","minecraft:bread","uexh -2","Lunch, then more digging."),("Vein Sense","minecraft:raw_iron","luck .25,pick .1","It runs that way."),("Blast Pattern","minecraft:tnt","umax 16,blast .2","Holes first. Then powder."),("Deep Vein","minecraft:diamond_pickaxe","umax 24,pick .2,fortune .5","Nobody has been down this far.")],
   "Pressure":[("Bled Valve",C+"fluid_valve","sprint .03","Psssst."),("Air Hose",C+"copper_backtank","air 1","Don't step on it."),("Wet Work",C+"mechanical_pump","wmine .3","The pump is losing."),("Diving Boots",C+"copper_diving_boots","swim .1,air 1","Walk home along the bottom."),("Quick Vent",C+"steam_whistle","ucd -5,sprint .03","Everyone clear? Too late."),("Full Head of Steam",C+"steam_engine","speed .04,sprint .04,wmine .3","Next stop: everything.")]}),
 "builder":dict(title="Builder",color="#a1c181",bgf="minecraft:textures/block/bricks.png",icon="minecraft:bricks",
  desc="Measure twice, place ten thousand. Levels from placing and mining blocks: the harder the block the better, and more for blocks that drop experience.",
- root=("Foundation","minecraft:cobblestone","reach .5","Start flat."),
+ root=("Foundation","minecraft:cobblestone","brk .05","Start flat."),
  perks=[("Spare Parts","minecraft:chest","spare","10% chance a basic building block isn't used up when you place it","Found one behind the sofa."),
   ("In the Rhythm","minecraft:note_block","rhythm","Placing 10 blocks in a row grants Speed I and Haste I for 10s","Tap, tap, tap."),
   ("Sure Hands","minecraft:scaffolding","footing","75% less fall damage while you're holding a block","You never drop the brick."),
   ("Site Lamp","minecraft:lantern","sitelamp","Night Vision while you're holding a light","The night shift is quieter.")],
  cap=(3,"rigging","Sneak in mid-air to fall slowly"),
  b={"Masonry":[("Mortar","minecraft:clay_ball","brk .05","Thicker than you think."),("Cut Stone","minecraft:stonecutter","pick .05","One tap, clean break."),("Rebar","minecraft:iron_bars","armor 1","Inside, where nobody looks."),("Keystone","minecraft:chiseled_stone_bricks","tough 1,brk .05","Take it out and see."),("Buttress","minecraft:stone_brick_wall","kbres .1","It leans so you don't have to."),("Cathedral","minecraft:red_stained_glass","armor 1,tough 1,brk .1","Your grandchildren will finish it.")],
-  "Reach":[("Tiptoes","minecraft:ladder","reach .5","Nearly."),("Long Trowel","minecraft:iron_shovel","reach .5","Made it yourself."),("Lean Out","minecraft:oak_trapdoor","reach .5","Don't tell the foreman."),("Boom","minecraft:lightning_rod","reach .5","Swing it round."),("Plumb Line","minecraft:string","reach .5,luck .25","Gravity is never wrong."),("Arm's Length","minecraft:end_rod","reach 1.5","The far wall is right here.")],
+  "Reach":[("Tiptoes","minecraft:ladder","reach .5,@reach_key","Nearly."),("Long Trowel","minecraft:iron_shovel","reach .5","Made it yourself."),("Lean Out","minecraft:oak_trapdoor","@safety_net","Don't tell the foreman."),("Boom","minecraft:lightning_rod","reach .5","Swing it round."),("Plumb Line","minecraft:string","luck .25,brk .05","Gravity is never wrong."),("Arm's Length","minecraft:end_rod","reach 1,brk .1","The far wall is right here.")],
   "Carpentry":[("Splinters","minecraft:stick","axe .1","Character building."),("Square Cut","minecraft:oak_slab","axe .05,shovel .1","Ninety. Exactly."),("Packed Lunch","minecraft:baked_potato","eat .15","On the beam, legs dangling."),("Joinery","minecraft:crafting_table","hp 1,axe .1","No nails."),("Tea Break","minecraft:flower_pot","regen .1","Union rules."),("Raised the Roof","minecraft:oak_stairs","hp 1,axe .15,regen .1","And it doesn't leak. Much.")],
   "Site":[("Work Boots","minecraft:leather_boots","speed .02","Steel in the toe."),("Up the Steps","minecraft:stone_stairs","step .5","Two at a time."),("Head for Heights","minecraft:feather","safe 2","Look at the wall, not the ground."),("Muddy Site","minecraft:mud_bricks","moveeff .15","Boards help."),("Catwalk","minecraft:oak_fence","sneak .15,safe 2","One foot, then the other."),("Skyline","minecraft:white_banner","speed .04,safe 3,fall -.2","You can see your house from here.")]}),
 "farmer":dict(title="Farmer",color="#8bc34a",bgf="minecraft:textures/block/coarse_dirt.png",icon="minecraft:wheat",
- desc="Up before the sun, and still behind. Levels from harvesting ripe crops, breeding animals, fishing, cooking and discovering plants. A mixed farm pays better than one endless field.",
+ desc="Up before the sun, and still behind. Levels from harvesting ripe crops, breeding animals, fishing, preparing and cooking food and discovering plants. A mixed farm pays better than one endless field.",
  root=("First Furrow","minecraft:wooden_hoe","shovel .1","Crooked. It'll grow anyway."),
  perks=[("Green Thumb","minecraft:bone_meal","crop_growth","Crops, saplings and other plants within 5 blocks of you grow nearly three times as fast","They lean towards you."),
   ("Bumper Crop","minecraft:hay_block","bumper_crop","20% chance that a ripe crop gives its produce twice","Tell nobody. They'll want some."),
   ("Twins","minecraft:egg","twins","25% chance of a second baby when you breed animals","Oh. Another one."),
   ("Good Start","minecraft:wheat_seeds","good_start","What you sow comes up a third grown","Talk to them. It works.")],
  cap=(0,"harvest_moon","At night your plants gain half as much growth again"),
- b={"Soil":[("Dirty Fingernails","minecraft:dirt","shovel .1","They don't come clean. You stopped trying."),("Soft Step","minecraft:leather_boots","speed .02,@soft_step","Between the rows, not on them."),("Worm Count","minecraft:rooted_dirt","luck .25","Eleven to a spadeful. Good."),("Black Earth","minecraft:podzol","reach .5,@crop_growth:2","You could eat it."),("The Heap","minecraft:composter","shovel .1,@thrift","Nothing is rubbish."),("Harvest Moon","minecraft:clock","luck .5,regen .1","Bright enough to cut by.")],
-  "Harvest":[("Sharp Hoe","minecraft:iron_hoe","reach .5","Ten minutes with a stone saves an hour."),("Row by Row","minecraft:wheat","umax 8","Don't look at the whole field."),("Long Day","minecraft:bread","uexh -2","It ends when it's done."),("Seed for Next Year","minecraft:beetroot_seeds","umax 8,@auto_replant","The first handful goes back."),("Threshing Floor","minecraft:hay_block","ucd -5,brk .05","Chaff in your hair until spring."),("Everything Grows","minecraft:golden_carrot","fortune 1,@crop_growth:3","Even the fence posts have leaves.")],
+ b={"Soil":[("Dirty Fingernails","minecraft:dirt","shovel .1","They don't come clean. You stopped trying."),("Soft Step","minecraft:leather_boots","speed .02,@soft_step","Between the rows, not on them."),("Worm Count","minecraft:rooted_dirt","luck .25","Eleven to a spadeful. Good."),("Black Earth","minecraft:podzol","luck .25,@crop_growth:2","You could eat it."),("The Heap","minecraft:composter","shovel .1,@thrift","Nothing is rubbish."),("Harvest Moon","minecraft:clock","luck .5,regen .1","Bright enough to cut by.")],
+  "Harvest":[("Sharp Hoe","minecraft:iron_hoe","umax 8","Ten minutes with a stone saves an hour."),("Row by Row","minecraft:wheat","umax 8","Don't look at the whole field."),("Long Day","minecraft:bread","uexh -2","It ends when it's done."),("Seed for Next Year","minecraft:beetroot_seeds","umax 8,@auto_replant","The first handful goes back."),("Threshing Floor","minecraft:hay_block","ucd -5,brk .05","Chaff in your hair until spring."),("Everything Grows","minecraft:golden_carrot","fortune 1,@crop_growth:3","Even the fence posts have leaves.")],
   "Pasture":[("Come On, Girl","minecraft:lead","sprint .03","She heard you. She's thinking about it."),("Good Shears","minecraft:shears","aspd .04","Belly first, then the back."),("Warm Straw","minecraft:brown_wool","regen .05,@rancher","They grow when they sleep."),("Saddle Sores","minecraft:saddle","mount .1","Yours, not the horse's."),("Good Dog","minecraft:bone","tamed .15","Yes you are."),("Head of the Herd","minecraft:bell","mount .15,tamed .15,speed .03","They follow you home now.")],
   "Table":[("Second Helping","minecraft:bowl","eat .15","There's more in the pot."),("Root Cellar","minecraft:potato","heal .05","Cool, dark, smells of apples."),("Old Recipe","minecraft:rabbit_stew","regen .1","Nobody wrote down the last step."),("Up Before Dawn","minecraft:torch","speed .02,xp .05","The cows don't know it's Sunday."),("Market Day","minecraft:emerald","luck .5","Best ones on top."),("Full Table","minecraft:cake","eat .2,regen .15,heal .1","Sit down. You've earned it.")]}),
 "explorer":dict(title="Explorer",color="#4db6ac",bgf="minecraft:textures/block/mossy_cobblestone.png",icon="minecraft:compass",
@@ -165,7 +170,7 @@ PLAN={
 "blood":([("Open Vein",NV+"blood_orb_apprentice","open_vein","Damage you take adds EV to your Anima (50 per heart)","Might as well catch it."),
   ("Gleaner",NV+"@spiritus_gem","gleaner","Kills put 2 raw Spiritus in a gem you carry","They weren't using it."),
   ("Debt","minecraft:nether_wart","debt","+25% damage while below 40% health","Someone is going to pay it."),
-  ("Toll","minecraft:gold_nugget","toll","Hitting at full health costs half a heart and deals +30%","Exact change only.")],
+  ("Toll","minecraft:gold_nugget","toll","Hitting at full health costs half a heart and deals +15%","Exact change only.")],
   "second_heart","Dropping below 30% health grants Regeneration II for 8s (every minute)"),
 "thaumaturgy":([("Scrubber",TH+"sanity_soap","scrubber","Slowly cleans flux from the aura around you","It comes out in the wash."),
   ("Grounding","minecraft:lightning_rod","grounding","Magic damage halved","It has to go somewhere. Not through you."),
@@ -173,7 +178,7 @@ PLAN={
   ("Wellspring",TH+"crystal_aer","wellspring","Kills release 2 vis into the local aura","It goes back where it came from.")],
   "leyborn","Regeneration I and Speed I where the aura is strong (75% of its normal vis)")}
 for n_,(p_,k_,x_) in PLAN.items(): TREES[n_]["perks"]=p_; TREES[n_]["cap"]=(TREES[n_]["cap"][0],k_,x_)
-TREES["engineer"]["desc"]="Machines, metal and the holes they come from. Levels from building and crafting machines, forging tools and casting metal, mining ore, smelting ingots and Create advancements."
+TREES["engineer"]["desc"]="Machines, metal and the holes they come from. Levels from building and crafting machines, steel, concrete and guns, forging tools and casting metal, mining ore, smelting ingots and machine advancements."
 TREES["blood"]["desc"]="It has to come from somewhere. Levels from giving blood, sacrifices, altars, rituals, sigils, arrays, Spiritus and NeoVitae advancements."
 TREES["thaumaturgy"]["desc"]="Do not lick the crystals. Levels from research, scanning, crucible, arcane and infusion crafting, golems, spells, Hephaestus Forge rituals and fighting taint."
 def item(i,ctx):
@@ -188,7 +193,7 @@ def skill(tree,t,branch,row,cost,frame,ctx):
     name,ic,bon,line=row; ex=[];rw=[]; given=[]
     for b in bon.split(","):
         if b[0]=="@":  # a perk on an ordinary skill, @perk or @perk:level
-            pk,_,lv=b[1:].partition(":"); given.append((PERK_TEXT[b[1:]],perk_reward(pk,int(lv or 1)))); continue
+            pk,_,lv=b[1:].partition(":"); given.append((PERK_TEXT[b[1:]],perk_reward(pk,int(lv or 1)) if pk!="reach_key" else None)); continue  # reach_key is only a note
         k,v=b.split(); v=float(v); v=int(v) if v==int(v) else v; aid,op,(kind,label)=A[k]; tot[aid]+=v
         if aid not in ATTR: bad.append(f"{ctx}: no attribute {aid}")
         shown=(f"{v*100:+g}%" if kind=="%" else f"{v:+g}"); assert v>0 or k in GOOD_NEG,ctx
@@ -196,12 +201,13 @@ def skill(tree,t,branch,row,cost,frame,ctx):
     icon=item(ic,ctx); icons.append((ctx,name,icon)) if "@" in ic else None
     big=frame!="task"
     return {"title":{"text":name,"color":t["color"] if big else "white","bold":big},"description":["",*[{"text":"\u2726 "+x+("\n" if ex else ""),"color":"light_purple"} for x,_ in given],{"text":"\n".join(ex),"color":"green"}],
-     "icon":{"type":"item","data":{"item":icon}},"frame":{"type":"advancement","data":{"frame":frame}},"size":1.25 if frame=="challenge" else 1.1 if big else 1.0,"cost":cost,"rewards":rw+[x for _,x in given],
+     "icon":{"type":"item","data":{"item":icon}},"frame":{"type":"advancement","data":{"frame":frame}},"size":1.25 if frame=="challenge" else 1.1 if big else 1.0,"cost":cost,"rewards":rw+[x for _,x in given if x],
      "extra_description":["",{"text":line+"\n","color":"dark_gray","italic":True},{"text":f"{t['title']} \u2022 {branch} \u2022 Cost {cost}","color":"dark_aqua"}]}
 icons=[]
 PERKS=[]
 def perk_reward(k,level=1): PERKS.append(k); return {"type":"kskills_perks:perk","data":{"perk":k,"level":level}}
-PERK_TEXT={"soft_step":"Nobody tramples farmland near you, and it stays wet within 7 blocks","crop_growth:2":"Green Thumb reaches 7 blocks and works about twice as well","crop_growth:3":"Green Thumb reaches 9 blocks and works about four times as well as at first",
+PERK_TEXT={"batch_work":"10% chance to get one more when you craft a machine part","safety_net":"A fall that would kill you costs one block from your hand instead","reach_key":"A key switches the extra reach of all skills off and on (Y unless you change it)",
+ "soft_step":"Nobody tramples farmland near you, and it stays wet within 7 blocks","crop_growth:2":"Green Thumb reaches 7 blocks and works about twice as well","crop_growth:3":"Green Thumb reaches 9 blocks and works about four times as well as at first",
  "thrift":"35% chance to get bone meal back","auto_replant":"Ripe crops you break replant themselves","rancher":"Baby animals within 8 blocks grow up three times as fast"}
 def perk(n,t,row,cost):
     name,ic,k,text,line=row; icon=item(ic,n+"/"+k); icons.append((n+"/"+k,name,icon)) if "@" in ic else None
@@ -231,7 +237,16 @@ for jar in glob.glob(I+"/mods/hephaestus*.jar") if FRESH else []:
             if re.match(r"data/[^/]+/recipe/.*\.json$",f) and b"crafting_shape" in (raw:=z.read(f)): made|={o for o in ids(json.loads(raw).get("result",[])) if o.split(":")[0] in FRESH}
 loops={a for a,os_ in one.items() for o in os_ if a in one.get(o,())}
 def tag(ns): return sorted(i for i in made-loops if i.split(":")[0] in ns and not re.search(r"_(slab|stairs|wall|bucket)$|spawn_egg|window",i))
-TAGS={"engineer":tag({"create","blightworks","moderndynamics","hephaestus","hephaestus_tools","hephaestus_armory"}),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"}),"blood":tag({"neovitae"})}
+FOODS=set()
+def foods(t="foods",seen=set()):
+    if t in seen: return
+    seen.add(t); f=E+"/tags/minecraft/item/c/"+t+".json"
+    for v in json.load(open(f)) if os.path.exists(f) else []:
+        v=v if isinstance(v,str) else v["id"]
+        if v.startswith("#c:"): foods(v[3:])
+        elif not v.startswith("#"): FOODS.add(v)
+foods(); assert len(FOODS)>40,"no foods in the export"
+TAGS={"farmer":sorted(i for i in FOODS if i in made-loops),"engineer":tag({"create","blightworks","moderndynamics","hephaestus","hephaestus_tools","hephaestus_armory","creativeengineering","creative_arsenal","rustandrebar","tarbound"}),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"}),"blood":tag({"neovitae"})}
 # --- experience sources, same shapes as the Incursions trees
 def op(*o): return {"operations":[{"type":x} if isinstance(x,str) else x for x in o]}
 def test(first,second,**d): return {**op(first,second,{"type":"puffish_skills:test","data":d}),"fallback":0}
@@ -262,10 +277,10 @@ XP={"melee":[dealt(.4,a="minecraft:player_attack",b="minecraft:spear",c="minecra
   stat("damage_blocked_by_shield","min(amt, 100) * 0.05"),stat("raid_win",80)],  # that stat counts tenths of a health point
 # Thaumaturge calls its fire focus a projectile; that is Thaumaturgy's
 "ranged":[dealt(.5,skip="#kskills:spells",p="#kskills:shots"),stat("target_hit",.5)],
-"engineer":[craft("engineer",1),mine(ore=("#c:ores",1.5)),src("smelt_item",{"ing":test("get_smelted_item_stack","get_item",item="#c:ingots")},"0.4 * ing"),act("advancement","40",prefix="create:"),act("advancement","40",prefix="blightworks:"),
-  act("block_placed","n",prefix="create:",cap=30),act("block_placed","n",prefix="hephaestus:",cap=30),act("block_placed","n",prefix="moderndynamics:",cap=15),act("tool_forged","10 * n",cap=30),act("casting_taken","n",cap=15)],
+"engineer":[craft("engineer",1),act("ore_mined","1.5",cap=120),src("smelt_item",{"ing":test("get_smelted_item_stack","get_item",item="#c:ingots")},"0.4 * ing"),act("advancement","15",prefix="create:"),act("advancement","25",prefix="creativeengineering:"),act("advancement","15",prefix="tarbound:"),act("advancement","15",prefix="blightworks:"),
+  act("block_placed","n",prefix="create:",cap=30),act("block_placed","n",prefix="hephaestus:",cap=30),act("block_placed","n",prefix="creativeengineering:",cap=30),act("block_placed","n",prefix="blightworks:",cap=15),act("block_placed","n",prefix="moderndynamics:",cap=15),act("tool_forged","10 * n",cap=30),act("casting_taken","n",cap=15)],
 "builder":[act("block_placed","n * 0.5",cap=60),act("block_mined","min(n, 10) * 0.1",cap=40),act("block_experience","n * 0.5",cap=40)],
-"farmer":[act("crop_harvested","n * 0.6",cap=60),act("animal_bred","n * 5",cap=40),stat("fish_caught",2),src("smelt_item",{"food":test("get_smelted_item_stack","get_item",item="#c:foods")},"0.4 * food"),act("plant_discovered","15"),act("advancement","25",prefix="minecraft:husbandry/"),act("advancement","25",prefix="cultivar:")],
+"farmer":[act("crop_harvested","n * 1.5",cap=90),act("animal_bred","n * 8",cap=60),stat("fish_caught",5),craft("farmer",1),src("smelt_item",{"food":test("get_smelted_item_stack","get_item",item="#c:foods")},"1 * food"),act("plant_discovered","20"),act("advancement","30",prefix="minecraft:husbandry/"),act("advancement","30",prefix="cultivar:")],
 "explorer":[act("area_explored","1.5 * n",cap=12),act("biome_discovered","15"),act("structure_discovered","25 * n"),act("dimension_discovered","50"),act("stat","3 * n",prefix="lootr:looted_stat"),act("stat","8 * n",prefix="waystones:waystone_activated"),act("stat","2 * n",prefix="goblintraders:trade_with_goblin",cap=10),
   act("advancement","20",prefix="minecraft:adventure/"),act("advancement","25",prefix="minecraft:nether/"),act("advancement","25",prefix="minecraft:end/")],
 "blood":[craft("blood",1.5),act("advancement","25",prefix="neovitae:"),
@@ -295,6 +310,9 @@ for n,t in TREES.items():
     for pi,(row,(dx,dy)) in enumerate(zip(t["perks"],DIAG)):  # between two arms, reachable from either
         k="special_"+row[2]; D[k]=perk(n,t,row,2); pts+=2; S[k]={"x":round(dx*2.4*STEP),"y":round(dy*2.4*STEP),"definition":k}
         L+= [[f"{arms[pi].lower()}_2",k],[f"{arms[(pi+1)%4].lower()}_2",k]]
+    if not CROSS:
+        for k,(x,y) in tree_shapes.place(n,[a.lower() for a in arms],["special_"+p[2] for p in t["perks"]]).items(): S[k].update(x=x,y=y)
+        bad+=[f"{n}: {f}" for f in tree_shapes.faults({k:(v["x"],v["y"]) for k,v in S.items()},L)]
     c=lambda f:{"fill":f,"stroke":"#000000"}; q="puffish_skills/categories/"+n+"/"
     w(q+"definitions.json",D); w(q+"skills.json",S); w(q+"connections.json",{"normal":{"bidirectional":L}})
     w(q+"experience.json",{"level_limit":pts-1,"experience_per_level":{"type":"expression","data":{"expression":"30 + level * 1.5"}},"sources":XP[n]})

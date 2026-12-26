@@ -13,6 +13,7 @@ public record PerkActionPayload(int action) implements CustomPacketPayload {
     public static final int DOUBLE_JUMP = 2;
     public static final int WALL_CLING = 3;
     public static final int PROSPECT = 4;
+    public static final int REACH_TOGGLE = 5;
 
     public static final Type<PerkActionPayload> TYPE = new Type<>(KSkillsPerks.id("action"));
 

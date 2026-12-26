@@ -90,6 +90,10 @@ requiredMods=["hephaestus_tools"]
 config="${mod_id}.forbidden_arcanus.mixins.json"
 requiredMods=["forbidden_arcanus"]
 
+[[mixins]]
+config="${mod_id}.creative_arsenal.mixins.json"
+requiredMods=["creative_arsenal", "apothic_attributes"]
+
 [[dependencies.${mod_id}]]
 modId="cultivar"
 type="optional"

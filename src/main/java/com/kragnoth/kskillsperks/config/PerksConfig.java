@@ -100,6 +100,7 @@ public final class PerksConfig {
     // Industry
     public static final Val<List<? extends Integer>> CROP_RADIUS;
     public static final Val<List<? extends Double>> CROP_CHANCE;
+    public static final Val<Double> BATCH_CHANCE;
     public static final Val<Integer> RANCHER_RADIUS;
     public static final Val<Integer> RANCHER_SECONDS;
     public static final Val<List<? extends Integer>> OVERCLOCK_RADIUS;
@@ -217,6 +218,7 @@ public final class PerksConfig {
         DEEP_SHIFT_BONUS = new Val<>(b.comment("Mining speed below y 0").defineInRange("deep_shift_bonus", 0.25, 0.0, 10.0));
         HEATPROOF_REDUCTION = new Val<>(b.defineInRange("heatproof_reduction", 0.5, 0.0, 1.0));
         TUNE_UP_POINTS = new Val<>(b.comment("Durability repaired every 10 seconds near a turning Create machine").defineInRange("tune_up_points", 2, 0, 1000));
+        BATCH_CHANCE = new Val<>(b.comment("Chance of one more when crafting something in the tag kskills_perks:batch_work").defineInRange("batch_chance", 0.1, 0.0, 1.0));
         SAFETY_BLAST_REDUCTION = new Val<>(b.comment("Explosion damage Safety Rated takes off").defineInRange("safety_blast_reduction", 0.5, 0.0, 1.0));
         b.pop();
 
@@ -240,7 +242,7 @@ public final class PerksConfig {
         GLEANER_SPIRITUS = new Val<>(b.defineInRange("gleaner_spiritus", 2.0, 0.0, 1000.0));
         DEBT_BONUS = new Val<>(b.defineInRange("debt_bonus", 0.25, 0.0, 10.0));
         DEBT_BELOW = new Val<>(b.defineInRange("debt_below", 0.4, 0.0, 1.0));
-        TOLL_BONUS = new Val<>(b.defineInRange("toll_bonus", 0.3, 0.0, 10.0));
+        TOLL_BONUS = new Val<>(b.defineInRange("toll_bonus", 0.15, 0.0, 10.0));
         TOLL_COST = new Val<>(b.comment("Health points").defineInRange("toll_cost", 1.0, 0.0, 20.0));
         SECOND_HEART_BELOW = new Val<>(b.defineInRange("second_heart_below", 0.3, 0.0, 1.0));
         SECOND_HEART_COOLDOWN = new Val<>(b.comment("Seconds").defineInRange("second_heart_cooldown", 60, 0, 3600));
