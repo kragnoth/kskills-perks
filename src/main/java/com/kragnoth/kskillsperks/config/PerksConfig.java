@@ -107,6 +107,7 @@ public final class PerksConfig {
     public static final Val<List<? extends Integer>> OVERCLOCK_EXTRA_TICKS;
     public static final Val<Integer> OVERCLOCK_MAX_PER_PLAYER;
     public static final Val<List<? extends String>> OVERCLOCK_BLACKLIST_MODS;
+    public static final Val<List<? extends String>> OVERCLOCK_BLACKLIST_BLOCKS;
     public static final Val<List<? extends Integer>> MAGNET_RADIUS;
     public static final Val<Double> MAGNET_SPEED;
     public static final Val<Integer> HEARTH_RADIUS;
@@ -181,6 +182,13 @@ public final class PerksConfig {
                 .defineListAllowEmpty("overclock_blacklist_mods",
                         List.of("ae2", "refinedstorage", "sophisticatedstorage", "sophisticatedbackpacks", "storagedrawers",
                                 "functionalstorage", "toms_storage", "tarbound", "storagehub"),
+                        () -> "", o -> o instanceof String));
+        OVERCLOCK_BLACKLIST_BLOCKS = new Val<>(b.comment("Block ids that are never accelerated, such as \"minecraft:hopper\". Remove one to let Overclock speed it up")
+                .defineListAllowEmpty("overclock_blacklist_blocks",
+                        List.of("minecraft:spawner", "minecraft:trial_spawner", "minecraft:vault", "minecraft:beacon",
+                                "minecraft:conduit", "minecraft:end_gateway", "minecraft:end_portal", "minecraft:structure_block",
+                                "minecraft:jigsaw", "minecraft:command_block", "minecraft:chain_command_block", "minecraft:repeating_command_block",
+                                "minecraft:sculk_catalyst", "minecraft:sculk_shrieker", "minecraft:moving_piston"),
                         () -> "", o -> o instanceof String));
         MAGNET_RADIUS = new Val<>(b.comment("Magnet radius for levels 1/2").defineList("magnet_radius", List.of(5, 10), () -> 5, o -> o instanceof Integer));
         MAGNET_SPEED = new Val<>(b.defineInRange("magnet_speed", 0.45, 0.05, 2.0));

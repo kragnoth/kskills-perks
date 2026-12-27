@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.2
+- `overclock_blacklist_blocks` in the config: blocks Overclock never speeds up. Its list used to be fixed in the tag `kskills_perks:no_overclock`, which
+  is now empty but still works for data packs. Moving pistons are new on it. Changes to both blacklists work without a restart.
+- Trees: Flywheel (engineer) gives `overclock`, Stoker's Skin gives `stoker` as well. New shapes for all trees but ranged.
+
 ## 2.3.1
 - `dash` protects for half a second, as its text says. It protected from nothing before. The void and `/kill` still count.
 - `tools/gen_trees.py`: every tree is laid out as a picture of its theme (`tools/tree_shapes.py`); `--cross` gives the old shape.

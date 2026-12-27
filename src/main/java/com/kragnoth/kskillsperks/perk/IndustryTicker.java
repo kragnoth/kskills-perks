@@ -50,12 +50,13 @@ public final class IndustryTicker {
     /** Create's machines (and addons on its framework) all extend SmartBlockEntity; extra ticks break kinetics. */
     private static Class<?> createSmartBE = null;
     private static boolean createResolved = false;
-    private static final Map<Block, Boolean> OVERCLOCK_ALLOWED = new HashMap<>();
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        MinecraftServer server = event.getServer();
-        int t = server.getTickCount();
+        tick(event.getServer(), event.getServer().getTickCount());
+    }
+
+    public static void tick(MinecraftServer server, int t) {
         Set<Long> boosted = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.isSpectator()) continue;
@@ -184,11 +185,9 @@ public final class IndustryTicker {
     }
 
     private static boolean overclockAllowed(BlockState state) {
-        return OVERCLOCK_ALLOWED.computeIfAbsent(state.getBlock(), b -> {
-            String ns = BuiltInRegistries.BLOCK.getKey(b).getNamespace();
-            if (PerksConfig.OVERCLOCK_BLACKLIST_MODS.get().contains(ns)) return false;
-            return true;
-        }) && !state.is(NO_OVERCLOCK);
+        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return !PerksConfig.OVERCLOCK_BLACKLIST_MODS.get().contains(id.getNamespace())
+                && !PerksConfig.OVERCLOCK_BLACKLIST_BLOCKS.get().contains(id.toString()) && !state.is(NO_OVERCLOCK);
     }
 
     private static boolean isCreate(BlockEntity be) {

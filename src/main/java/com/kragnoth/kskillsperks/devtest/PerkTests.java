@@ -9,6 +9,7 @@ import com.breakinblocks.neovitae.spiritus.PlayerSpiritusHandler;
 import com.breakinblocks.neovitae.util.helper.AnimaHelper;
 import com.kragnoth.kskillsperks.KSkillsPerks;
 import com.kragnoth.kskillsperks.net.PerkActionPayload;
+import com.kragnoth.kskillsperks.perk.IndustryTicker;
 import com.kragnoth.kskillsperks.perk.Perk;
 import com.kragnoth.kskillsperks.perk.PerkManager;
 import com.kragnoth.kskillsperks.perk.ReachToggle;
@@ -52,12 +53,15 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -86,6 +90,7 @@ public final class PerkTests {
         TESTS.put("melee_perks", PerkTests::meleePerks);
         TESTS.put("ranged_perks", PerkTests::rangedPerks);
         TESTS.put("engineer_perks", PerkTests::engineerPerks);
+        TESTS.put("furnace_perks", PerkTests::furnacePerks);
         TESTS.put("builder_perks", PerkTests::builderPerks);
         TESTS.put("farmer_perks", PerkTests::farmerPerks);
         TESTS.put("farmer_experience", PerkTests::farmerExperience);
@@ -380,6 +385,65 @@ public final class PerkTests {
             yes(h, "tune up repairs: " + tune.getMainHandItem().getDamageValue() + " " + tune.getMainHandItem() + ", alive " + tune.isAlive() + ", tick " + tune.tickCount, others > 0 || tune.getMainHandItem().getDamageValue() == 48);
             done(h);
         }));
+    }
+
+    private static AbstractFurnaceBlockEntity furnace(GameTestHelper h, BlockPos at, Item fuel, int count) {
+        h.getLevel().setBlockAndUpdate(at, Blocks.AIR.defaultBlockState()); // a furnace that stood here would keep its items
+        h.getLevel().setBlockAndUpdate(at, Blocks.FURNACE.defaultBlockState());
+        var furnace = (AbstractFurnaceBlockEntity) h.getLevel().getBlockEntity(at);
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 16));
+        furnace.setItem(1, new ItemStack(fuel, count));
+        return furnace;
+    }
+
+    /** Ticks the perks and the furnaces together. Gives back how long each furnace burned. */
+    private static int[] burn(GameTestHelper h, int ticks, AbstractFurnaceBlockEntity... furnaces) {
+        int[] lit = new int[furnaces.length];
+        for (int t = 0; t < ticks; t++) {
+            IndustryTicker.tick(h.getLevel().getServer(), t);
+            for (int i = 0; i < furnaces.length; i++) {
+                BlockPos at = furnaces[i].getBlockPos();
+                AbstractFurnaceBlockEntity.serverTick(h.getLevel(), at, h.getLevel().getBlockState(at), furnaces[i]);
+                if (h.getLevel().getBlockState(at).getValue(AbstractFurnaceBlock.LIT)) lit[i]++;
+            }
+        }
+        return lit;
+    }
+
+    private static void furnacePerks(GameTestHelper h) {
+        BlockPos close = h.absolutePos(new BlockPos(4, 2, 4)), far = close.above(20);
+        ServerPlayer stoker = learn(h, player(h), Perk.STOKER);
+        yes(h, "stoker comes with heatproof", PerkManager.has(stoker, Perk.HEATPROOF));
+        int[] lit = burn(h, 600, furnace(h, close, Items.OAK_PLANKS, 1), furnace(h, far, Items.OAK_PLANKS, 1));
+        near(h, "a plank near a stoker", lit[0], 450);
+        near(h, "a plank out of reach", lit[1], 300);
+
+        ServerPlayer fast = learn(h, player(h), Perk.OVERCLOCK);
+        near(h, "overclock level", PerkManager.level(fast, Perk.OVERCLOCK), 1);
+        BlockPos chest = h.absolutePos(new BlockPos(1, 2, 1));
+        h.getLevel().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        h.getLevel().setBlockAndUpdate(chest.above(), Blocks.HOPPER.defaultBlockState());
+        ((Container) h.getLevel().getBlockEntity(chest.above())).setItem(0, new ItemStack(Items.DIRT, 64));
+        var quick = furnace(h, close, Items.COAL, 1);
+        var plain = furnace(h, far, Items.COAL, 1);
+        burn(h, 401, quick, plain);
+        near(h, "ingots near overclock", quick.getItem(2).getCount(), 4);
+        near(h, "ingots out of reach", plain.getItem(2).getCount(), 2);
+        yes(h, "other machines get extra ticks too", !((Container) h.getLevel().getBlockEntity(chest)).isEmpty());
+        net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<List<String>> blacklist = com.kragnoth.kskillsperks.config.PerksConfig.SPEC.getValues().get("industry.overclock_blacklist_blocks");
+        List<String> before = blacklist.get();
+        ((Container) h.getLevel().getBlockEntity(chest)).clearContent();
+        try {
+            blacklist.set(List.of("minecraft:hopper"));
+            burn(h, 100);
+            yes(h, "a hopper on the blacklist gets none", ((Container) h.getLevel().getBlockEntity(chest)).isEmpty());
+            blacklist.set(List.of());
+            burn(h, 100);
+            yes(h, "off the list it does again", !((Container) h.getLevel().getBlockEntity(chest)).isEmpty());
+        } finally {
+            blacklist.set(before);
+        }
+        done(h);
     }
 
     private static void builderPerks(GameTestHelper h) {
