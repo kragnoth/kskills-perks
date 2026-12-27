@@ -159,7 +159,7 @@ public final class IndustryTicker {
     @SuppressWarnings("unchecked")
     private static void overclock(ServerPlayer p, int level, Set<Long> boosted) {
         ServerLevel world = p.level();
-        int r = PerksConfig.intAt(PerksConfig.OVERCLOCK_RADIUS.get(), level);
+        int r = PerksConfig.intAt(PerksConfig.OVERCLOCK_RADIUS.get(), level) + HomePerks.extraReach(p);
         int extra = PerksConfig.intAt(PerksConfig.OVERCLOCK_EXTRA_TICKS.get(), level) * 2; // runs every 2 ticks
         int max = PerksConfig.OVERCLOCK_MAX_PER_PLAYER.get();
         double r2 = (double) r * r;
@@ -211,7 +211,7 @@ public final class IndustryTicker {
     /** Marks furnaces near the player; StokerFurnaceMixin lengthens each new fuel item they light while marked. */
     private static void stoke(ServerPlayer p) {
         ServerLevel world = p.level();
-        int r = PerksConfig.STOKER_RADIUS.get();
+        int r = PerksConfig.STOKER_RADIUS.get() + HomePerks.extraReach(p);
         double r2 = (double) r * r;
         long expires = world.getGameTime() + 40; // refreshed every 20 ticks while the player stays nearby
         Map<Long, Long> marks = STOKED.computeIfAbsent(world.dimension(), k -> new HashMap<>());

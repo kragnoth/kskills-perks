@@ -24,11 +24,20 @@ Numbers are the defaults; change them in `kskills_perks-common.toml`.
 |---|---|
 | Melee | `shockwave` hard landings hurt and throw back enemies · `charge` +50% after 1.5s of sprinting · `riposte` +40% within 3s of being hit · `grudge` +5% per hit in a row on one target, up to 30% · `unbroken` halves a hit over half your health, once a minute |
 | Ranged | `pin` Slowness II · `high_ground` +25% from 4 blocks above · `stillness` +35% after standing still for 2s · `recover` 35% to get the arrow back · `threefold` every third hit in a row +75% |
-| Engineer | `chute` mined drops go to the inventory · `machine_hum` Haste near a turning Create machine · `deep_shift` +25% mining speed below y 0 · `heatproof` half fire damage · `tune_up` held tools repair near a turning machine · `batch_work` (2.3.0) 10% for one more of a machine part you craft (tag `kskills_perks:batch_work`) · `safety_rated` Create's machines can't hurt you, half explosion damage |
+| Engineer | `chute` mined drops go to the inventory · `machine_hum` tells you about overstressed Create networks and full millstones nearby (2.4.0; Haste before) · `deep_shift` +25% mining speed below y 0 · `heatproof` half fire damage · `tune_up` held tools repair near a turning machine · `batch_work` (2.3.0) 10% for one more of a machine part you craft (tag `kskills_perks:batch_work`) · `safety_rated` Create's machines can't hurt you, half explosion damage |
 | Builder | `spare_parts` 10% to get the block back (tag `kskills_perks:spare_parts`) · `rhythm` Speed and Haste every 10 blocks · `sure_hands` 75% less fall damage holding a block · `site_lamp` Night Vision holding a light · `rigging` sneak in mid-air to fall slowly · `safety_net` (2.3.0) a deadly fall costs one held block and leaves half a heart |
 | Farmer (2.1.0) | `crop_growth` 1-3 plants near you get extra growth ticks (radius 5/7/9; about 3x, 4x and 8x normal) · `harvest_moon` half as much extra growth again at night · `good_start` what you sow starts a third grown · `bumper_crop` 20% for a ripe crop's produce twice · `soft_step` no trampling near you, farmland within 7 blocks stays wet · `thrift` 35% to get bone meal back · `twins` 25% for a second baby · `rancher` babies grow three times as fast · `auto_replant` |
 | Blood | `open_vein` damage taken adds EV to the Anima · `gleaner` kills fill a Spiritus gem · `debt` +25% below 40% health · `toll` +15% at full health for half a heart · `second_heart` Regeneration II below 30%, once a minute |
 | Thaumaturgy | `scrubber` cleans flux · `grounding` half magic damage · `clear_head` shakes off three warp effects · `wellspring` kills give vis to the aura · `leyborn` Regeneration and Speed in a strong aura |
+
+### Perks around machines (2.4.0)
+`good_yield` millstones and crushing wheels near you sometimes make one more of their main result · `second_helping` the same for food in
+furnaces and smokers · `tight_tolerances` millstones, crushing wheels, saws and mixers near you finish 50% faster at the same speed and
+stress · `settled_in` ten minutes beside turning machines let these perks, `overclock` and `stoker` reach 8 blocks further.
+
+### Perks without a skill
+`/kskills_perks grant <players> <perk> [level]` gives any perk outside the trees, e.g. as a quest reward; `revoke` takes it back. It is saved
+with the player.
 
 ### Reach
 Y switches the reach bonuses of all skills off and on (gear keeps its own); the choice is saved with the player.

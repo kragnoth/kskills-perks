@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0
+- `machine_hum` no longer gives Haste. It tells you when a Create network within 16 blocks is overstressed or above 90% of its limit, and when a
+  millstone has stopped because its output is full.
+- New perks: `good_yield` (engineer), `second_helping` (farmer), `tight_tolerances` and `settled_in` (in no tree).
+- `/kskills_perks grant|revoke` gives perks outside the trees, for quest rewards.
+
 ## 2.3.2
 - `overclock_blacklist_blocks` in the config: blocks Overclock never speeds up. Its list used to be fixed in the tag `kskills_perks:no_overclock`, which
   is now empty but still works for data packs. Moving pistons are new on it. Changes to both blacklists work without a restart.

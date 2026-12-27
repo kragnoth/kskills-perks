@@ -38,7 +38,14 @@ public enum Perk {
     // Engineer
     BATCH_WORK,
     // Builder
-    SAFETY_NET;
+    SAFETY_NET,
+    // --- 2.4.0
+    // Engineer
+    GOOD_YIELD,
+    // Farmer
+    SECOND_HELPING,
+    // In no tree: quests give these with /kskills_perks grant
+    TIGHT_TOLERANCES, SETTLED_IN;
 
     public final String id = name().toLowerCase(Locale.ROOT);
 

@@ -27,6 +27,14 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<com.kragnoth.kskillsperks.xp.Discoveries>> DISCOVERIES = REGISTER.register("discoveries",
             () -> AttachmentType.builder(() -> new com.kragnoth.kskillsperks.xp.Discoveries()).serialize(com.kragnoth.kskillsperks.xp.Discoveries.CODEC).copyOnDeath().build());
 
+    /** Perks from quests rather than skills: perk id -> level. */
+    public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> GRANTED = REGISTER.register("granted",
+            () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> java.util.Map.of()).serialize(Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("value")).copyOnDeath().build());
+
+    /** Seconds spent beside turning machines, up to Settled In's limit; falls again elsewhere. */
+    public static final Supplier<AttachmentType<Integer>> SETTLED = REGISTER.register("settled",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT.fieldOf("value")).copyOnDeath().build());
+
     /** Game time when Last Stand can trigger again. */
     public static final Supplier<AttachmentType<Long>> LAST_STAND_READY = REGISTER.register("last_stand_ready",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG.fieldOf("value")).copyOnDeath().build());

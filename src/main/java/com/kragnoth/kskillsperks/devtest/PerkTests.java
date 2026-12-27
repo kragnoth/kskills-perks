@@ -91,6 +91,7 @@ public final class PerkTests {
         TESTS.put("ranged_perks", PerkTests::rangedPerks);
         TESTS.put("engineer_perks", PerkTests::engineerPerks);
         TESTS.put("furnace_perks", PerkTests::furnacePerks);
+        TESTS.put("home_perks", PerkTests::homePerks);
         TESTS.put("builder_perks", PerkTests::builderPerks);
         TESTS.put("farmer_perks", PerkTests::farmerPerks);
         TESTS.put("farmer_experience", PerkTests::farmerExperience);
@@ -245,7 +246,7 @@ public final class PerkTests {
         ServerPlayer p = player(h);
         for (String t : TREES) tree(t).streamSkills().toList().forEach(s -> s.unlock(p));
         List<Perk> missing = new ArrayList<>();
-        for (Perk perk : Perk.values()) if (perk.ordinal() >= Perk.SHOCKWAVE.ordinal() && perk != Perk.TUNE_UP && !PerkManager.has(p, perk)) missing.add(perk);
+        for (Perk perk : Perk.values()) if (perk.ordinal() >= Perk.SHOCKWAVE.ordinal() && !List.of(Perk.TUNE_UP, Perk.TIGHT_TOLERANCES, Perk.SETTLED_IN).contains(perk) && !PerkManager.has(p, perk)) missing.add(perk);
         for (Perk perk : List.of(Perk.DOUBLE_JUMP, Perk.WALL_CLING, Perk.MAGNET, Perk.HEARTH, Perk.DASH)) if (!PerkManager.has(p, perk)) missing.add(perk);
         yes(h, "every new perk is learned, missing " + missing, missing.isEmpty());
         for (String t : TREES) tree(t).resetSkills(p);
@@ -381,7 +382,7 @@ public final class PerkTests {
             int others = 50 - plain.getMainHandItem().getDamageValue(); // what other mods in the pack repair
             KSkillsPerks.LOGGER.info("[perktest] repaired without the perk: {}", others);
             ticks(tune, 205);
-            yes(h, "machine hum", hum.hasEffect(MobEffects.HASTE));
+            yes(h, "machine hum gives no haste", !hum.hasEffect(MobEffects.HASTE));
             yes(h, "tune up repairs: " + tune.getMainHandItem().getDamageValue() + " " + tune.getMainHandItem() + ", alive " + tune.isAlive() + ", tick " + tune.tickCount, others > 0 || tune.getMainHandItem().getDamageValue() == 48);
             done(h);
         }));
@@ -443,6 +444,156 @@ public final class PerkTests {
         } finally {
             blacklist.set(before);
         }
+        done(h);
+    }
+
+    private static void put(GameTestHelper h, BlockPos at, String block, java.util.function.UnaryOperator<net.minecraft.world.level.block.state.BlockState> state) {
+        h.getLevel().setBlockAndUpdate(at, state.apply(BuiltInRegistries.BLOCK.getValue(Identifier.parse("create:" + block)).defaultBlockState()));
+    }
+
+    private static void motor(GameTestHelper h, BlockPos at, net.minecraft.core.Direction facing, int speed) {
+        put(h, at, "creative_motor", s -> s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, facing));
+        com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(h.getLevel(), at,
+                com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour.TYPE).setValue(speed);
+    }
+
+    /** Create machines near the player and out of reach, driven by hand so that both see the same ticks. */
+    private static void homePerks(GameTestHelper h) {
+        BlockPos[] base = {h.absolutePos(new BlockPos(1, 2, 1)), h.absolutePos(new BlockPos(1, 32, 1))};
+        for (BlockPos b : base) {
+            motor(h, b, net.minecraft.core.Direction.UP, 16);
+            put(h, b.above(), "millstone", s -> s);
+            motor(h, b.offset(3, 0, 0), net.minecraft.core.Direction.UP, 128);
+            put(h, b.offset(3, 1, 0), "cogwheel", s -> s);
+            put(h, b.offset(4, 1, 0), "mechanical_mixer", s -> s);
+            put(h, b.offset(4, -1, 0), "basin", s -> s);
+            motor(h, b.offset(1, 0, 3), net.minecraft.core.Direction.EAST, 64);
+            put(h, b.offset(2, 0, 3), "mechanical_saw", s -> s.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.UP));
+        }
+        h.runAfterDelay(20, () -> safely(h, () -> machines(h, base)));
+    }
+
+    private static void machines(GameTestHelper h, BlockPos[] base) {
+        var world = h.getLevel();
+        var values = com.kragnoth.kskillsperks.config.PerksConfig.SPEC.getValues();
+        net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<Double> yield = values.get("engineer.good_yield_chance"), helping = values.get("farmer.second_helping_chance");
+        ServerPlayer p = learn(h, player(h), Perk.GOOD_YIELD);
+        double was = yield.get(), wasHelping = helping.get();
+        int[] gravel = new int[2], crushed = new int[2], kinds = new int[2], left = new int[2], cut = new int[2], mix = new int[2], wheels = new int[2], meals = new int[2];
+        try {
+            yield.set(1.0);
+            helping.set(1.0);
+            for (int i = 0; i < 2; i++) {
+                var mill = (com.simibubi.create.content.kinetics.millstone.MillstoneBlockEntity) world.getBlockEntity(base[i].above());
+                yes(h, "the millstone turns", mill.getSpeed() != 0);
+                mill.inputInv.setStack(0, new ItemStack(Items.COBBLESTONE, 4));
+                for (int t = 0; t < 3000; t++) mill.tick();
+                for (int s = 0; s < mill.outputInv.size(); s++) {
+                    ItemStack out = mill.outputInv.getStack(s);
+                    if (!out.isEmpty()) kinds[i]++;
+                    gravel[i] += out.getCount();
+                    mill.outputInv.setStack(s, ItemStack.EMPTY);
+                }
+            }
+            near(h, "milled with good yield", gravel[0], 8);
+            near(h, "milled out of reach", gravel[1], 4);
+            near(h, "no other kind of item", kinds[0], kinds[1]);
+
+            var server = world.getServer();
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "kskills_perks grant " + p.getScoreboardName() + " tight_tolerances");
+            yes(h, "the command grants a perk", PerkManager.has(p, Perk.TIGHT_TOLERANCES));
+            PerkManager.forget(p.getUUID());
+            yes(h, "forgotten at logout", !PerkManager.has(p, Perk.TIGHT_TOLERANCES));
+            com.kragnoth.kskillsperks.perk.LifecycleEvents.onLogin(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
+            yes(h, "back at login", PerkManager.has(p, Perk.TIGHT_TOLERANCES));
+            for (int i = 0; i < 2; i++) {
+                var mill = (com.simibubi.create.content.kinetics.millstone.MillstoneBlockEntity) world.getBlockEntity(base[i].above());
+                mill.inputInv.setStack(0, new ItemStack(Items.COBBLESTONE, 4));
+                mill.timer = 1000;
+                for (int t = 0; t < 100; t++) mill.tick();
+                left[i] = 1000 - mill.timer;
+                var saw = (com.simibubi.create.content.kinetics.saw.SawBlockEntity) world.getBlockEntity(base[i].offset(2, 0, 3));
+                yes(h, "the saw turns", saw.getSpeed() != 0);
+                saw.inventory.setStack(0, new ItemStack(Items.OAK_LOG));
+                saw.inventory.appliedRecipe = false;
+                saw.inventory.remainingTime = saw.inventory.recipeDuration = 1000;
+                for (int t = 0; t < 100; t++) saw.tick();
+                cut[i] = Math.round(1000 - saw.inventory.remainingTime);
+                saw.inventory.clear();
+                var mixer = (com.simibubi.create.content.kinetics.mixer.MechanicalMixerBlockEntity) world.getBlockEntity(base[i].offset(4, 1, 0));
+                yes(h, "the mixer turns", mixer.getSpeed() != 0);
+                mixer.running = true;
+                mixer.runningTicks = 20;
+                mixer.processingTicks = -1;
+                mixer.tick();
+                mix[i] = mixer.processingTicks;
+                mixer.running = false;
+                mixer.runningTicks = 0;
+                BlockPos at = base[i].offset(1, 4, 1);
+                world.setBlock(at, BuiltInRegistries.BLOCK.getValue(Identifier.parse("create:crushing_wheel_controller")).defaultBlockState(), 2);
+                var crusher = (com.simibubi.create.content.kinetics.crusher.CrushingWheelControllerBlockEntity) world.getBlockEntity(at);
+                crusher.crushingspeed = 1;
+                crusher.inventory.setStack(0, new ItemStack(Items.RAW_IRON, 2));
+                crusher.inventory.appliedRecipe = false;
+                crusher.inventory.remainingTime = 1000;
+                for (int t = 0; t < 100; t++) crusher.tick();
+                wheels[i] = Math.round(1000 - crusher.inventory.remainingTime);
+                crusher.inventory.remainingTime = 21;
+                PerkManager.set(p, Perk.GOOD_YIELD, "test", 1, false);
+                for (int t = 0; t < 5 && !crusher.inventory.appliedRecipe; t++) crusher.tick();
+                for (int s = 0; s < crusher.inventory.size(); s++) if (BuiltInRegistries.ITEM.getKey(crusher.inventory.getStack(s).getItem()).getPath().equals("crushed_raw_iron")) crushed[i] += crusher.inventory.getStack(s).getCount();
+                crusher.inventory.clear();
+                world.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            }
+            near(h, "milling with tight tolerances", left[0], 150);
+            near(h, "milling out of reach", left[1], 100);
+            near(h, "sawing", cut[0] / (double) cut[1], 1.5);
+            near(h, "mixing out of reach", mix[1], 31);
+            near(h, "mixing", mix[0], 21);
+            near(h, "crushing", wheels[0] / (double) wheels[1], 1.5);
+            near(h, "crushed with good yield", crushed[0], 4);
+            near(h, "crushed out of reach", crushed[1], 2);
+
+            learn(h, p, Perk.SECOND_HELPING);
+            BlockPos close = h.absolutePos(new BlockPos(4, 2, 5));
+            var stove = furnace(h, close, Items.COAL, 1);
+            stove.setItem(0, new ItemStack(Items.BEEF, 16));
+            var smelter = furnace(h, close.west(), Items.COAL, 1);
+            for (int t = 0; t < 401; t++) for (var f : List.of(stove, smelter)) AbstractFurnaceBlockEntity.serverTick(world, f.getBlockPos(), world.getBlockState(f.getBlockPos()), f);
+            near(h, "steaks with second helping", stove.getItem(2).getCount(), 4);
+            near(h, "ingots aren't food", smelter.getItem(2).getCount(), 2);
+            stove.setItem(2, new ItemStack(Items.COOKED_BEEF, 63));
+            for (int t = 0; t < 400; t++) AbstractFurnaceBlockEntity.serverTick(world, close, world.getBlockState(close), stove);
+            near(h, "never more than a stack", stove.getItem(2).getCount(), 64);
+        } finally {
+            yield.set(was);
+            helping.set(wasHelping);
+        }
+
+        com.kragnoth.kskillsperks.perk.GrantedPerks.set(p, Perk.SETTLED_IN, 1);
+        near(h, "newly settled", com.kragnoth.kskillsperks.perk.HomePerks.extraReach(p), 0);
+        for (int t = 0; t < 300; t++) {
+            p.tickCount = 40 * t;
+            com.kragnoth.kskillsperks.perk.HomePerks.onTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        }
+        near(h, "settled in after ten minutes", com.kragnoth.kskillsperks.perk.HomePerks.extraReach(p), 8);
+
+        near(h, "no trouble", com.kragnoth.kskillsperks.compat.CreateCompat.troubleNear(p, 16, 0.9).size(), 0);
+        var mill = (com.simibubi.create.content.kinetics.millstone.MillstoneBlockEntity) world.getBlockEntity(base[0].above());
+        mill.outputInv.setStack(0, new ItemStack(Items.GRAVEL, 64));
+        near(h, "a full millstone", com.kragnoth.kskillsperks.compat.CreateCompat.troubleNear(p, 16, 0.9).size(), 1);
+        mill.outputInv.setStack(0, ItemStack.EMPTY);
+        var motor = (com.simibubi.create.content.kinetics.base.KineticBlockEntity) world.getBlockEntity(base[0]);
+        float capacity = motor.getOrCreateNetwork().sources.get(motor), stress = motor.getOrCreateNetwork().calculateStress();
+        motor.getOrCreateNetwork().sources.put(motor, stress / 16 * 1.05f);
+        var nearly = com.kragnoth.kskillsperks.compat.CreateCompat.troubleNear(p, 16, 0.9);
+        motor.getOrCreateNetwork().sources.put(motor, stress / 16 * 0.5f);
+        var over = com.kragnoth.kskillsperks.compat.CreateCompat.troubleNear(p, 16, 0.9);
+        motor.getOrCreateNetwork().sources.put(motor, capacity);
+        KSkillsPerks.LOGGER.info("[perktest] {} | {}", nearly, over);
+        near(h, "nearly overstressed", nearly.size(), 1);
+        near(h, "overstressed", over.size(), 1);
+        yes(h, "told apart", !nearly.getFirst().key().equals(over.getFirst().key()));
         done(h);
     }
 

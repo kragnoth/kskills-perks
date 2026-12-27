@@ -38,6 +38,17 @@ public final class PerksConfig {
     public static final Val<Double> RECOVER_CHANCE;
     public static final Val<Double> THREEFOLD_BONUS;
     public static final Val<Integer> HUM_RADIUS;
+    public static final Val<Integer> HUM_LISTEN_RADIUS;
+    public static final Val<Double> HUM_WARN_AT;
+    public static final Val<Integer> YIELD_RADIUS;
+    public static final Val<Double> YIELD_CHANCE;
+    public static final Val<List<? extends String>> YIELD_BLACKLIST;
+    public static final Val<Integer> TOLERANCES_RADIUS;
+    public static final Val<Double> TOLERANCES_SPEED;
+    public static final Val<Integer> SETTLED_MINUTES;
+    public static final Val<Integer> SETTLED_BLOCKS;
+    public static final Val<Integer> HELPING_RADIUS;
+    public static final Val<Double> HELPING_CHANCE;
     public static final Val<Double> DEEP_SHIFT_BONUS;
     public static final Val<Double> HEATPROOF_REDUCTION;
     public static final Val<Integer> TUNE_UP_POINTS;
@@ -222,7 +233,18 @@ public final class PerksConfig {
         b.pop();
 
         b.push("engineer");
-        HUM_RADIUS = new Val<>(b.defineInRange("hum_radius", 6, 1, 16));
+        HUM_RADIUS = new Val<>(b.comment("How near a turning Create machine must be for Tune-Up").defineInRange("hum_radius", 6, 1, 16));
+        HUM_LISTEN_RADIUS = new Val<>(b.comment("How far away Machine Hum hears trouble").defineInRange("hum_listen_radius", 16, 1, 48));
+        HUM_WARN_AT = new Val<>(b.comment("Machine Hum warns when a Create network uses this much of its stress capacity").defineInRange("hum_warn_at", 0.9, 0.1, 1.0));
+        YIELD_RADIUS = new Val<>(b.defineInRange("good_yield_radius", 8, 1, 32));
+        YIELD_CHANCE = new Val<>(b.comment("Chance that a millstone or crushing wheels make one more of their main result").defineInRange("good_yield_chance", 0.1, 0.0, 1.0));
+        YIELD_BLACKLIST = new Val<>(b.comment("Item ids Good Yield never gives more of, for results that can be turned back into what was crushed")
+                .defineListAllowEmpty("good_yield_blacklist", List.of("minecraft:clay_ball"), () -> "", o -> o instanceof String));
+        TOLERANCES_RADIUS = new Val<>(b.defineInRange("tight_tolerances_radius", 8, 1, 32));
+        TOLERANCES_SPEED = new Val<>(b.comment("How much faster millstones, crushing wheels, saws and mixers finish. Their rotation and stress stay the same")
+                .defineInRange("tight_tolerances_speed", 0.5, 0.0, 4.0));
+        SETTLED_MINUTES = new Val<>(b.comment("Minutes beside turning Create machines until Settled In is at its best; it fades as slowly").defineInRange("settled_in_minutes", 10, 1, 600));
+        SETTLED_BLOCKS = new Val<>(b.comment("How many blocks further Overclock, Stoker, Good Yield and Tight Tolerances reach then").defineInRange("settled_in_blocks", 8, 0, 16));
         DEEP_SHIFT_BONUS = new Val<>(b.comment("Mining speed below y 0").defineInRange("deep_shift_bonus", 0.25, 0.0, 10.0));
         HEATPROOF_REDUCTION = new Val<>(b.defineInRange("heatproof_reduction", 0.5, 0.0, 1.0));
         TUNE_UP_POINTS = new Val<>(b.comment("Durability repaired every 10 seconds near a turning Create machine").defineInRange("tune_up_points", 2, 0, 1000));
@@ -231,6 +253,8 @@ public final class PerksConfig {
         b.pop();
 
         b.push("farmer");
+        HELPING_RADIUS = new Val<>(b.defineInRange("second_helping_radius", 8, 1, 32));
+        HELPING_CHANCE = new Val<>(b.comment("Chance that a furnace or smoker near you makes one more of the food it cooks").defineInRange("second_helping_chance", 0.2, 0.0, 1.0));
         BUMPER_CHANCE = new Val<>(b.comment("Chance that a ripe crop gives its produce twice").defineInRange("bumper_chance", 0.2, 0.0, 1.0));
         TWINS_CHANCE = new Val<>(b.defineInRange("twins_chance", 0.25, 0.0, 1.0));
         GOOD_START_SHARE = new Val<>(b.comment("How far grown a crop starts when sown, as a share of ripe").defineInRange("good_start_share", 0.33, 0.0, 0.9));

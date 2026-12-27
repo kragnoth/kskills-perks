@@ -91,6 +91,10 @@ config="${mod_id}.forbidden_arcanus.mixins.json"
 requiredMods=["forbidden_arcanus"]
 
 [[mixins]]
+config="${mod_id}.create.mixins.json"
+requiredMods=["create"]
+
+[[mixins]]
 config="${mod_id}.creative_arsenal.mixins.json"
 requiredMods=["creative_arsenal", "apothic_attributes"]
 

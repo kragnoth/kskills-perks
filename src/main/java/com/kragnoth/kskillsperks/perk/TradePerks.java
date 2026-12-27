@@ -191,10 +191,8 @@ public final class TradePerks {
         int t = p.tickCount;
         if (t % 20 == 0 && PerkManager.has(p, Perk.SITE_LAMP) && holdsLight(p)) effect(p, MobEffects.NIGHT_VISION, 260, 0);
         if (t % 40 == 0) {
-            boolean hum = PerkManager.has(p, Perk.MACHINE_HUM), tune = t % 200 == 0 && PerkManager.has(p, Perk.TUNE_UP);
-            if ((hum || tune) && CreateCompat.machineTurningNear(p, PerksConfig.HUM_RADIUS.get())) {
-                if (hum) effect(p, MobEffects.HASTE, 60, 0);
-                if (tune) for (InteractionHand hand : InteractionHand.values()) {
+            if (t % 200 == 0 && PerkManager.has(p, Perk.TUNE_UP) && CreateCompat.machineTurningNear(p, PerksConfig.HUM_RADIUS.get())) {
+                for (InteractionHand hand : InteractionHand.values()) {
                     ItemStack tool = p.getItemInHand(hand);
                     if (tool.isDamaged()) tool.setDamageValue(Math.max(0, tool.getDamageValue() - PerksConfig.TUNE_UP_POINTS.get()));
                 }

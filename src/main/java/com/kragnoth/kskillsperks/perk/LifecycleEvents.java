@@ -13,7 +13,10 @@ public final class LifecycleEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         // Pufferfish's Skills re-applies rewards on join; this makes sure the client gets config values too.
-        if (event.getEntity() instanceof ServerPlayer sp) PerkManager.sync(sp);
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            GrantedPerks.restore(sp);
+            PerkManager.sync(sp);
+        }
     }
 
     @SubscribeEvent
@@ -29,6 +32,7 @@ public final class LifecycleEvents {
         ServerActions.forget(id);
         WeaponPerks.forget(id);
         TradePerks.forget(id);
+        HomePerks.forget(id);
         OccultPerks.forget(id);
     }
 }
