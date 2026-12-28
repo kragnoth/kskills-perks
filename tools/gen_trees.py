@@ -239,6 +239,13 @@ for jar in glob.glob(I+"/mods/hephaestus*.jar") if FRESH else []:
         for f in z.namelist():
             if re.match(r"data/[^/]+/recipe/.*\.json$",f) and b"crafting_shape" in (raw:=z.read(f)): made|={o for o in ids(json.loads(raw).get("result",[])) if o.split(":")[0] in FRESH}
 loops={a for a,os_ in one.items() for o in os_ if a in one.get(o,())}
+# Lineshaft's things were Create's when the export was made
+made={re.sub(r"^create:((iron|gold|copper|zinc)_dust|brass_amalgam|layered_marble|marble|marble_pillar)$",r"lineshaft:\1",i) for i in made}
+# Bloodforge's things count for the tree of the mod they are for
+def forged(pattern): return {"bloodforge:"+i for i in FORGED if re.search(pattern,i)}
+FORGED=set()
+for jar in glob.glob(I+"/mods/bloodforge*.jar"):
+    with zipfile.ZipFile(jar) as z: FORGED|={m[1] for n in z.namelist() if (m:=re.fullmatch(r"assets/bloodforge/items/(.+)\.json",n)) and not re.search("unfinished|bucket|ingot|nugget|_block",m[1])}
 def tag(ns): return sorted(i for i in made-loops if i.split(":")[0] in ns and not re.search(r"_(slab|stairs|wall|bucket)$|spawn_egg|window",i))
 FOODS=set()
 def foods(t="foods",seen=set()):
@@ -249,7 +256,7 @@ def foods(t="foods",seen=set()):
         if v.startswith("#c:"): foods(v[3:])
         elif not v.startswith("#"): FOODS.add(v)
 foods(); assert len(FOODS)>40,"no foods in the export"
-TAGS={"farmer":sorted(i for i in FOODS if i in made-loops),"engineer":tag({"create","blightworks","moderndynamics","hephaestus","hephaestus_tools","hephaestus_armory","creativeengineering","creative_arsenal","rustandrebar","tarbound"}),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"}),"blood":tag({"neovitae"})}
+TAGS={"farmer":sorted(i for i in FOODS if i in made-loops),"engineer":tag({"create","blightworks","moderndynamics","hephaestus","hephaestus_tools","hephaestus_armory","creativeengineering","creative_arsenal","rustandrebar","tarbound","lineshaft"})+sorted(forged("plate|round|arbor|lantern|seared")),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"})+sorted(forged("seal_|eldritch_key")),"blood":tag({"neovitae"})+sorted(forged("blood_meal|loam"))}
 # --- experience sources, same shapes as the Incursions trees
 def op(*o): return {"operations":[{"type":x} if isinstance(x,str) else x for x in o]}
 def test(first,second,**d): return {**op(first,second,{"type":"puffish_skills:test","data":d}),"fallback":0}
@@ -280,18 +287,18 @@ XP={"melee":[dealt(.4,a="minecraft:player_attack",b="minecraft:spear",c="minecra
   stat("damage_blocked_by_shield","min(amt, 100) * 0.05"),stat("raid_win",80)],  # that stat counts tenths of a health point
 # Thaumaturge calls its fire focus a projectile; that is Thaumaturgy's
 "ranged":[dealt(.5,skip="#kskills:spells",p="#kskills:shots"),stat("target_hit",.5)],
-"engineer":[craft("engineer",1),act("ore_mined","1.5",cap=120),src("smelt_item",{"ing":test("get_smelted_item_stack","get_item",item="#c:ingots")},"0.4 * ing"),act("advancement","15",prefix="create:"),act("advancement","25",prefix="creativeengineering:"),act("advancement","15",prefix="tarbound:"),act("advancement","15",prefix="blightworks:"),
+"engineer":[craft("engineer",1),act("ore_mined","1.5",cap=120),src("smelt_item",{"ing":test("get_smelted_item_stack","get_item",item="#c:ingots")},"0.4 * ing"),act("advancement","15",prefix="create:"),act("advancement","25",prefix="creativeengineering:"),act("advancement","15",prefix="tarbound:"),act("advancement","15",prefix="blightworks:"),act("advancement","25",prefix="bloodforge:metal/"),act("advancement","25",prefix="bloodforge:machines/"),act("advancement","50",prefix="bloodforge:lantern/"),
   act("block_placed","n",prefix="create:",cap=30),act("block_placed","n",prefix="hephaestus:",cap=30),act("block_placed","n",prefix="creativeengineering:",cap=30),act("block_placed","n",prefix="blightworks:",cap=15),act("block_placed","n",prefix="moderndynamics:",cap=15),act("tool_forged","10 * n",cap=30),act("casting_taken","n",cap=15)],
 "builder":[act("block_placed","n * 0.5",cap=60),act("block_mined","min(n, 10) * 0.1",cap=40),act("block_experience","n * 0.5",cap=40)],
-"farmer":[act("crop_harvested","n * 1.5",cap=90),act("animal_bred","n * 8",cap=60),stat("fish_caught",5),craft("farmer",1),src("smelt_item",{"food":test("get_smelted_item_stack","get_item",item="#c:foods")},"1 * food"),act("plant_discovered","20"),act("advancement","30",prefix="minecraft:husbandry/"),act("advancement","30",prefix="cultivar:")],
+"farmer":[act("crop_harvested","n * 1.5",cap=90),act("animal_bred","n * 8",cap=60),stat("fish_caught",5),craft("farmer",1),src("smelt_item",{"food":test("get_smelted_item_stack","get_item",item="#c:foods")},"1 * food"),act("plant_discovered","20"),act("advancement","30",prefix="minecraft:husbandry/"),act("advancement","30",prefix="cultivar:"),act("advancement","30",prefix="bloodforge:farm/")],
 "explorer":[act("area_explored","1.5 * n",cap=12),act("biome_discovered","15"),act("structure_discovered","25 * n"),act("dimension_discovered","50"),act("stat","3 * n",prefix="lootr:looted_stat"),act("stat","8 * n",prefix="waystones:waystone_activated"),act("stat","2 * n",prefix="goblintraders:trade_with_goblin",cap=10),
   act("advancement","20",prefix="minecraft:adventure/"),act("advancement","25",prefix="minecraft:nether/"),act("advancement","25",prefix="minecraft:end/")],
-"blood":[craft("blood",1.5),act("advancement","25",prefix="neovitae:"),
+"blood":[craft("blood",1.5),act("advancement","25",prefix="neovitae:"),act("advancement","25",prefix="bloodforge:rites/"),
   act("self_sacrifice","n / 200",cap=30),act("mob_sacrifice","min(n, 200) / 20",cap=30),act("altar_craft","2 + 4 * n",cap=80),act("ritual_activated","min(100, 25 + n / 1000)",cap=100),
   act("imperfect_ritual","5",cap=10),act("array_craft","8",cap=60),act("sigil_used","n / 100",cap=15),act("forge_craft","3",cap=30),act("tabula_craft","2",cap=20),
   act("spiritus_gained","n / 5",cap=30),act("sentient_armour_level","10 * n"),act("dungeon_room","20",cap=60)],
 "thaumaturgy":[craft("thaumaturgy",1.5),src("enchant_item",{"lv":op("get_levels")},"lv * 2.5"),dealt(.4,s="#kskills:spells"),
-  act("research_stage","10"),act("research_completed","30"),act("theory_learned","25"),act("aspect_discovered","15"),act("item_scanned","1",cap=60),act("entity_scanned","4"),act("other_scanned","3",cap=30),
+  act("advancement","30",prefix="bloodforge:golems/"),act("research_stage","10"),act("research_completed","30"),act("theory_learned","25"),act("aspect_discovered","15"),act("item_scanned","1",cap=60),act("entity_scanned","4"),act("other_scanned","3",cap=30),
   act("crucible_craft","min(6, 1 + n / 10)",cap=60),act("infusion_craft","min(80, 15 + n / 8)"),act("arcane_craft","min(10, 2 + n / 10)",cap=60),act("spell_cast","n / 5",cap=30),
   act("taint_kill","min(50, 2 + n / 10)",cap=100),act("rift_collapsed","min(80, 20 + n / 2)"),act("golem_built","min(60, 10 + n / 2)"),act("forge_ritual","25",cap=100),act("warp_gained","3 * n",prefix="normal",cap=15),act("warp_gained","10 * n",prefix="permanent",cap=30)]}
 shutil.rmtree(OUT,ignore_errors=True)
