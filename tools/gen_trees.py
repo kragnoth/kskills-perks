@@ -256,7 +256,7 @@ def foods(t="foods",seen=set()):
         if v.startswith("#c:"): foods(v[3:])
         elif not v.startswith("#"): FOODS.add(v)
 foods(); assert len(FOODS)>40,"no foods in the export"
-TAGS={"farmer":sorted(i for i in FOODS if i in made-loops),"engineer":tag({"create","blightworks","moderndynamics","hephaestus","hephaestus_tools","hephaestus_armory","creativeengineering","creative_arsenal","rustandrebar","tarbound","lineshaft"})+sorted(forged("plate|round|arbor|lantern|seared")),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"})+sorted(forged("seal_|eldritch_key")),"blood":tag({"neovitae"})+sorted(forged("blood_meal|loam"))}
+TAGS={"farmer":sorted(i for i in FOODS if i in made-loops),"engineer":tag({"create","blightworks","moderndynamics","hephaestus","hephaestus_tools","hephaestus_armory","creativeengineering","creative_arsenal","rustandrebar","tarbound","lineshaft"})+sorted(forged("(?<!chest)plate|round|arbor|lantern|seared")),"thaumaturgy":tag({"thaumaturge","forbidden_arcanus"})+sorted(forged("seal_|eldritch_key")),"blood":tag({"neovitae"})+sorted(forged("blood_meal|loam"))}
 # --- experience sources, same shapes as the Incursions trees
 def op(*o): return {"operations":[{"type":x} if isinstance(x,str) else x for x in o]}
 def test(first,second,**d): return {**op(first,second,{"type":"puffish_skills:test","data":d}),"fallback":0}
