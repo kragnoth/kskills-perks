@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.4.1
+- `threefold`, `hex` and `hunters_mark` count every pellet of a Creative Arsenal shotgun blast, which now lands as one hit.
+
 ## 2.4.0
 - `machine_hum` no longer gives Haste. It tells you when a Create network within 16 blocks is overstressed or above 90% of its limit, and when a
   millstone has stopped because its output is full.

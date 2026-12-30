@@ -52,6 +52,12 @@ public final class CombatEvents {
     /** Re-entrancy guard so cleave damage doesn't cleave again. */
     private static boolean cleaving = false;
 
+    /** How many pellets this hit stands for: Creative Arsenal lands a shotgun blast as one hit and notes the number on the round. */
+    static int pellets(net.minecraft.world.damagesource.DamageSource source) {
+        var shot = source.getDirectEntity();
+        return shot instanceof Projectile ? Math.max(1, shot.getPersistentData().getIntOr("creative_arsenal:pellets", 1)) : 1;
+    }
+
     // ------------------------------------------------------------------ incoming damage (before armor)
     /** Dash: untouchable while it lasts. First, so a hit that never lands triggers nothing else. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -95,6 +101,8 @@ public final class CombatEvents {
             int dur = PerksConfig.MARK_DURATION.get() * 20;
             target.getPersistentData().putLong(MARK_KEY, now + dur);
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, dur, 0, false, false));
+            int pellets = pellets(source); // the first one marks, the rest of the blast gains
+            event.setAmount(event.getAmount() * (float) (1.0 + PerksConfig.MARK_BONUS.get() * (pellets - 1) / pellets));
         }
 
         // Long Shot: projectile damage grows with distance.
@@ -142,9 +150,12 @@ public final class CombatEvents {
         if (!(source.getEntity() instanceof ServerPlayer attacker) || attacker == target) return;
 
         // Hex: chance to stack Weakness and Wither.
-        if (PerkManager.has(attacker, Perk.HEX) && attacker.getRandom().nextDouble() < PerksConfig.HEX_CHANCE.get()) {
-            stackEffect(target, MobEffects.WEAKNESS, 100);
-            stackEffect(target, MobEffects.WITHER, 100);
+        if (PerkManager.has(attacker, Perk.HEX)) {
+            for (int i = pellets(source); i > 0; i--) {
+                if (attacker.getRandom().nextDouble() >= PerksConfig.HEX_CHANCE.get()) continue;
+                stackEffect(target, MobEffects.WEAKNESS, 100);
+                stackEffect(target, MobEffects.WITHER, 100);
+            }
         }
 
         // Ricochet: an arrow hit bounces once to the nearest other enemy.

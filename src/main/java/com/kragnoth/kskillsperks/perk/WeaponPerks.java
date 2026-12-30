@@ -91,11 +91,13 @@ public final class WeaponPerks {
             }
             if (PerkManager.has(attacker, Perk.STILLNESS) && s.stillTicks >= PerksConfig.STILL_TICKS.get()) bonus += PerksConfig.STILL_BONUS.get();
             if (PerkManager.has(attacker, Perk.THREEFOLD)) {
-                s.volley = s.volleyTarget == target.getId() ? s.volley + 1 : 1;
+                // Every pellet of a blast counts as a hit; the bonus is for the pellets that were a third one
+                int pellets = CombatEvents.pellets(source);
+                int hits = (s.volleyTarget == target.getId() ? s.volley : 0) + pellets;
+                s.volley = hits % 3;
                 s.volleyTarget = target.getId();
-                if (s.volley >= 3) {
-                    s.volley = 0;
-                    bonus += PerksConfig.THREEFOLD_BONUS.get();
+                if (hits >= 3) {
+                    bonus += PerksConfig.THREEFOLD_BONUS.get() * (hits / 3) / pellets;
                     ((ServerLevel) target.level()).sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 12, 0.3, 0.3, 0.3, 0.2);
                 }
             }

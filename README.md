@@ -44,7 +44,8 @@ Y switches the reach bonuses of all skills off and on (gear keeps its own); the 
 
 ### Guns
 With Creative Arsenal and Apothic Attributes, guns reload by `draw_speed` and shoot by `arrow_velocity`. `projectile_damage`
-counts for bullets without help; `arrow_damage` doesn't.
+counts for bullets without help; `arrow_damage` doesn't. A shotgun blast is one hit, but `threefold`, `hex` and
+`hunters_mark` count its pellets.
 
 ### Perks from 1.x
 Still available: see `Perk.java`. They cover farming, machines, item magnet, hearth, ores, combat and movement (dash,

@@ -105,6 +105,7 @@ public final class PerkTests {
         TESTS.put("hooks_apply", PerkTests::hooksApply);
         TESTS.put("reach_toggle", PerkTests::reachToggle);
         TESTS.put("guns_gain", PerkTests::gunsGain);
+        TESTS.put("shotgun_gains", PerkTests::shotgunGains);
         TESTS.put("batch_and_net", PerkTests::batchAndNet);
         TESTS.put("dash_protects", PerkTests::dashProtects);
         TESTS.put("activities_pay", PerkTests::activitiesPay);
@@ -989,6 +990,66 @@ public final class PerkTests {
         near(h, "bullet speed with the ranged tree", speed[1] / speed[0], 1.25);
         near(h, "100 ticks of reloading become", reload[1], 71);
         h.succeed();
+    }
+
+    /** Damage of a number of pump shotgun blasts from close by, every pellet on target. */
+    private static double blasts(GameTestHelper h, ServerPlayer p, Mob target, int count) throws ReflectiveOperationException {
+        Item gun = BuiltInRegistries.ITEM.getValue(Identifier.parse("creative_arsenal:pump_shotgun"));
+        ItemStack stack = new ItemStack(gun);
+        Object stats = gun.getClass().getMethod("stats", ItemStack.class).invoke(null, stack);
+        var discharge = Arrays.stream(gun.getClass().getDeclaredMethods()).filter(m -> m.getName().equals("discharge")).findFirst().orElseThrow();
+        Vec3 eye = p.getEyePosition();
+        double dealt = 0;
+        for (int i = 0; i < count; i++) {
+            target.setHealth(1000);
+            target.setDeltaMovement(Vec3.ZERO);
+            discharge.invoke(null, h.getLevel(), p, stack, stats, eye, eye, 0f, 0f, 0f);
+            for (var pellet : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, p.getBoundingBox().inflate(4), b -> b.getOwner() == p)) {
+                pellet.tick();
+                pellet.discard();
+            }
+            // the blast lands at the end of the tick, which this player doesn't live to see
+            Class.forName("com.kragnoth.creativearsenal.content.arsenal.Blast").getMethod("land", net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class)
+                    .invoke(null, new net.neoforged.neoforge.event.tick.LevelTickEvent.Post(() -> true, h.getLevel()));
+            dealt += 1000 - target.getHealth();
+        }
+        return dealt / count;
+    }
+
+    /** A shotgun blast is one hit, but the skills must gain as much from it as from its pellets. */
+    private static void shotgunGains(GameTestHelper h) {
+        try {
+            for (int armor : new int[]{0, 15}) {
+                ServerPlayer p = player(h);
+                Mob cow = cow(h, p, 0, 0);
+                cow.setPos(p.getX(), p.getY() + 0.6, p.getZ() + 2);
+                cow.getAttribute(Attributes.ARMOR).setBaseValue(armor);
+                double plain = blasts(h, p, cow, 30);
+                PerkManager.set(p, Perk.THREEFOLD, "test", 1, false);
+                near(h, "threefold on pellets, armor " + armor, blasts(h, p, cow, 30) / plain, 1.25);
+                PerkManager.set(p, Perk.THREEFOLD, "test", 0, false);
+                PerkManager.set(p, Perk.STILLNESS, "test", 1, false);
+                p.setNoGravity(true);
+                ticks(p, 45);
+                near(h, "stillness on pellets, armor " + armor, blasts(h, p, cow, 30) / plain, 1.35);
+                PerkManager.set(p, Perk.STILLNESS, "test", 0, false);
+                PerkManager.set(p, Perk.HUNTERS_MARK, "test", 1, false);
+                cow.getPersistentData().remove("kskills_perks:marked_until");
+                near(h, "hunter's mark on the first blast, armor " + armor, blasts(h, p, cow, 1) / plain, 1 + com.kragnoth.kskillsperks.config.PerksConfig.MARK_BONUS.get() * 7 / 8);
+                cow.getPersistentData().remove("kskills_perks:marked_until");
+                cow.discard();
+                ServerPlayer full = player(h);
+                tree("ranged").streamSkills().toList().forEach(k -> k.unlock(full));
+                Mob tank = cow(h, full, 0, 0);
+                tank.setPos(full.getX(), full.getY() + 0.6, full.getZ() + 2);
+                tank.getAttribute(Attributes.ARMOR).setBaseValue(armor);
+                KSkillsPerks.LOGGER.info("[perktest] damage a blast, armor {}: plain {}, whole ranged tree {}", armor, plain, blasts(h, full, tank, 1500));
+                tank.discard();
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        done(h);
     }
 
     private static void batchAndNet(GameTestHelper h) {
