@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.1
+- `dash` protects for half a second, as its text says. It protected from nothing before. The void and `/kill` still count.
+
 ## 1.8.0
 - `[create_flux]`: Create machines release Thaumaturge flux into the chunk when they process recipes listed in
   `recipes` (`"recipe_id=flux"`, trailing `*` = prefix match), like Thaumaturge's own machines. Counted once per craft
