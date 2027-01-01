@@ -17,7 +17,9 @@ public enum Perk {
     // Occult
     SOUL_SIPHON, ARCANE_WARD, HEX,
     // Industry (levelled perks: CROP_GROWTH 1-3, OVERCLOCK 1-3, MAGNET 1-2, HEARTH 1-2)
-    CROP_GROWTH, RANCHER, OVERCLOCK, MAGNET, HEARTH, AUTO_REPLANT, STOKER, CAREFUL_HANDS;
+    CROP_GROWTH, RANCHER, OVERCLOCK, MAGNET, HEARTH, AUTO_REPLANT, STOKER, CAREFUL_HANDS,
+    // 1.9.0 (THIEF 1-3)
+    THIEF;
 
     public final String id = name().toLowerCase(Locale.ROOT);
 

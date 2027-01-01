@@ -1,4 +1,8 @@
 {
+  "kskills_perks.thief.stole": "Stole %s",
+  "kskills_perks.thief.caught": "%s caught you!",
+  "kskills_perks.thief.robbed": "%s has already been robbed",
+  "kskills_perks.thief.wait": "Lie low for %s more seconds",
   "key.categories.kskills_perks": "Skill Perks",
   "key.kskills_perks.magnet": "Toggle Item Magnet",
   "key.kskills_perks.dash": "Dash",

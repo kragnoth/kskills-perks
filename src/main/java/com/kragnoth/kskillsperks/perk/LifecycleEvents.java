@@ -27,5 +27,6 @@ public final class LifecycleEvents {
         PerkManager.forget(id);
         CombatEvents.forget(id);
         ServerActions.forget(id);
+        ThiefPerk.forget(id);
     }
 }

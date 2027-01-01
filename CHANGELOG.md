@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+- New perk `thief`, levels 1-3: sneak and right-click a mob with an empty hand to steal one random thing it wears or holds (20%, 60%, 90%).
+  If you get caught it attacks you, and you wait 10 seconds before the next try. Each mob can be robbed once. Bosses, pets and gear that
+  can never drop are safe; packs add more with the tags `kskills_perks:cannot_rob` (entity types) and `kskills_perks:cannot_steal` (items).
+
 ## 1.8.1
 - `dash` protects for half a second, as its text says. It protected from nothing before. The void and `/kill` still count.
 

@@ -56,6 +56,17 @@ added to the machine's chunk through Thaumaturge's `AuraHelper.addFlux`. Basins 
 simulated pass is ignored); belt/ground processing counts per item; a player applying an item by hand counts nothing.
 Needs Create 6 and Thaumaturge; without either the feature does nothing.
 
+## Thief (1.9.0)
+Three levels of one perk. Put three skills in any tree, each with its own level; the highest one counts:
+
+```json
+{"type": "kskills_perks:perk", "data": {"perk": "thief", "level": 1}}
+```
+
+Sneak and right-click a mob with an empty hand to steal one random thing it wears or holds, as it is. Chances (`thief_chance`, 20/60/90%),
+the wait after getting caught (`thief_cooldown`, 10 s) and `thief_one_per_mob` are in `kskills_perks-common.toml`. Never from bosses, pets
+or gear with a drop chance of 0. Tags: `kskills_perks:cannot_rob` (entity types), `kskills_perks:cannot_steal` (items).
+
 ## Building
 Put `puffish_skills-0.19.2-1.21-neoforge.jar` and `ponder-neoforge-1.0.82+mc1.21.1.jar` (from Create 6.0.10's
 `META-INF/jarjar/`) in `libs/`, then `./gradlew build`. Bump `mod_version` in `gradle.properties`

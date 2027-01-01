@@ -73,6 +73,9 @@ public final class PerksConfig {
     // Pathfinder (sent to clients on sync)
     public static final Val<Integer> DASH_COOLDOWN;
     public static final Val<Double> DASH_SPEED;
+    public static final Val<List<? extends Double>> THIEF_CHANCE;
+    public static final Val<Integer> THIEF_COOLDOWN;
+    public static final Val<Boolean> THIEF_ONE_PER_MOB;
     public static final Val<Double> DOUBLE_JUMP_STRENGTH;
     public static final Val<Double> WALL_SLIDE_SPEED;
     // Foreman
@@ -136,6 +139,9 @@ public final class PerksConfig {
         b.push("pathfinder");
         DASH_COOLDOWN = new Val<>(b.comment("Dash cooldown in ticks").defineInRange("dash_cooldown", 80, 5, 1200));
         DASH_SPEED = new Val<>(b.defineInRange("dash_speed", 1.4, 0.2, 4.0));
+        THIEF_CHANCE = new Val<>(b.comment("Thief: chance to steal, levels 1/2/3").defineList("thief_chance", List.of(0.2, 0.6, 0.9), () -> 0.2, o -> o instanceof Double));
+        THIEF_COOLDOWN = new Val<>(b.comment("Thief: seconds before the next try after getting caught").defineInRange("thief_cooldown", 10, 0, 3600));
+        THIEF_ONE_PER_MOB = new Val<>(b.comment("Thief: each mob can be robbed only once").define("thief_one_per_mob", true));
         DOUBLE_JUMP_STRENGTH = new Val<>(b.defineInRange("double_jump_strength", 0.55, 0.1, 2.0));
         WALL_SLIDE_SPEED = new Val<>(b.comment("Max fall speed while clinging to a wall").defineInRange("wall_slide_speed", 0.08, 0.0, 1.0));
         b.pop();
