@@ -45,7 +45,9 @@ public enum Perk {
     // Farmer
     SECOND_HELPING,
     // In no tree: quests give these with /kskills_perks grant
-    TIGHT_TOLERANCES, SETTLED_IN;
+    TIGHT_TOLERANCES, SETTLED_IN,
+    // --- 2.5.0 (THIEF 1-3; in no tree of ours, for packs to place)
+    THIEF;
 
     public final String id = name().toLowerCase(Locale.ROOT);
 

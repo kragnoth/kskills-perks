@@ -14,6 +14,7 @@ import com.kragnoth.kskillsperks.perk.Perk;
 import com.kragnoth.kskillsperks.perk.PerkManager;
 import com.kragnoth.kskillsperks.perk.ReachToggle;
 import com.kragnoth.kskillsperks.perk.ServerActions;
+import com.kragnoth.kskillsperks.perk.ThiefPerk;
 import com.kragnoth.kskillsperks.perk.TradePerks;
 import com.kragnoth.kskillsperks.xp.Activities;
 import com.kragnoth.kskillsperks.xp.Activity;
@@ -108,6 +109,7 @@ public final class PerkTests {
         TESTS.put("shotgun_gains", PerkTests::shotgunGains);
         TESTS.put("batch_and_net", PerkTests::batchAndNet);
         TESTS.put("dash_protects", PerkTests::dashProtects);
+        TESTS.put("thief_steals", PerkTests::thiefSteals);
         TESTS.put("activities_pay", PerkTests::activitiesPay);
         TESTS.forEach((name, fn) -> FUNCTIONS.register(name, () -> h -> safely(h, () -> fn.accept(h))));
         FUNCTIONS.register(modBus);
@@ -247,7 +249,7 @@ public final class PerkTests {
         ServerPlayer p = player(h);
         for (String t : TREES) tree(t).streamSkills().toList().forEach(s -> s.unlock(p));
         List<Perk> missing = new ArrayList<>();
-        for (Perk perk : Perk.values()) if (perk.ordinal() >= Perk.SHOCKWAVE.ordinal() && !List.of(Perk.TUNE_UP, Perk.TIGHT_TOLERANCES, Perk.SETTLED_IN).contains(perk) && !PerkManager.has(p, perk)) missing.add(perk);
+        for (Perk perk : Perk.values()) if (perk.ordinal() >= Perk.SHOCKWAVE.ordinal() && !List.of(Perk.TUNE_UP, Perk.TIGHT_TOLERANCES, Perk.SETTLED_IN, Perk.THIEF).contains(perk) && !PerkManager.has(p, perk)) missing.add(perk);
         for (Perk perk : List.of(Perk.DOUBLE_JUMP, Perk.WALL_CLING, Perk.MAGNET, Perk.HEARTH, Perk.DASH)) if (!PerkManager.has(p, perk)) missing.add(perk);
         yes(h, "every new perk is learned, missing " + missing, missing.isEmpty());
         for (String t : TREES) tree(t).resetSkills(p);
@@ -1093,6 +1095,99 @@ public final class PerkTests {
         p.setHealth(p.getMaxHealth());
         ServerActions.forget(p.getUUID());
         yes(h, "without a dash a hit counts", hit(p, p.damageSources().generic(), 6) > 0);
+        h.succeed();
+    }
+
+    private static Mob dressed(GameTestHelper h, ServerPlayer near, EntityType<? extends Mob> type) {
+        Mob mob = type.create(h.getLevel(), EntitySpawnReason.COMMAND);
+        mob.setPos(near.getX() + 1, near.getY(), near.getZ());
+        mob.setNoAi(true);
+        ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+        helmet.setDamageValue(7);
+        mob.setItemSlot(EquipmentSlot.HEAD, helmet);
+        mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        return mob;
+    }
+
+    /** A sneaking click with an empty hand, as the server handles it. True when the perk took the click. */
+    private static boolean pick(ServerPlayer p, Mob mob) {
+        return net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND, mob)).isCanceled();
+    }
+
+    private static int carried(ServerPlayer p) {
+        return p.getInventory().countItem(Items.IRON_HELMET) + p.getInventory().countItem(Items.IRON_SWORD);
+    }
+
+    /** Thief: 20/60/90%, one thing per mob, and the mob loses exactly what the player gains. */
+    private static void thiefSteals(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        p.setShiftKeyDown(true);
+        yes(h, "without the perk a click is a click", !pick(p, dressed(h, p, EntityType.ZOMBIE)));
+        double[] want = {0.2, 0.6, 0.9};
+        for (int level = 1; level <= 3; level++) {
+            PerkManager.set(p, Perk.THIEF, "test", level, false);
+            int got = 0, helmets = 0, tries = 4000;
+            for (int i = 0; i < tries; i++) {
+                p.getInventory().clearContent();
+                p.getInventory().setSelectedSlot(8);
+                ThiefPerk.forget(p.getUUID());
+                Mob z = dressed(h, p, EntityType.ZOMBIE);
+                pick(p, z);
+                int left = (z.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? 0 : 1) + (z.getMainHandItem().isEmpty() ? 0 : 1), mine = carried(p);
+                if (left + mine != 2 || mine > 1) h.fail("things made or lost: mob " + left + ", player " + mine);
+                if (mine == 0 && z.getTarget() != p) h.fail("a mob that caught the thief does nothing");
+                if (mine == 1 && z.getTarget() != null) h.fail("a robbed mob noticed");
+                got += mine;
+                helmets += p.getInventory().countItem(Items.IRON_HELMET);
+            }
+            double rate = got / (double) tries;
+            KSkillsPerks.LOGGER.info("[perktest] thief {}: {} (want {}), helmets {} of {}", level, rate, want[level - 1], helmets, got);
+            yes(h, "thief " + level + " works " + rate, Math.abs(rate - want[level - 1]) < 0.035);
+            yes(h, "takes any piece", Math.abs(helmets / (double) got - 0.5) < 0.08);
+        }
+        // once per mob, wear kept
+        Mob z = dressed(h, p, EntityType.ZOMBIE);
+        z.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        ItemStack worn = z.getItemBySlot(EquipmentSlot.HEAD).copy();
+        worn.enchant(h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION), 2);
+        z.setItemSlot(EquipmentSlot.HEAD, worn.copy());
+        p.getInventory().clearContent();
+        p.getInventory().setSelectedSlot(8);
+        for (int i = 0; i < 60 && carried(p) == 0; i++) { ThiefPerk.forget(p.getUUID()); pick(p, z); }
+        ItemStack stolen = ItemStack.EMPTY;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Items.IRON_HELMET)) stolen = p.getInventory().getItem(i);
+        KSkillsPerks.LOGGER.info("[perktest] thief got {} wear {}, the mob's had {}", stolen.getComponentsPatch(), stolen.getDamageValue(), worn.getDamageValue());
+        yes(h, "the same helmet, wear and enchantments too", ItemStack.isSameItemSameComponents(stolen, worn) && stolen.isEnchanted());
+        z.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        for (int i = 0; i < 60; i++) { ThiefPerk.forget(p.getUUID()); pick(p, z); }
+        yes(h, "a mob is robbed once", carried(p) == 1);
+        // the wait after getting caught
+        PerkManager.set(p, Perk.THIEF, "test", 1, false);
+        int caught = 0;
+        for (int round = 0; round < 40; round++) {
+            ThiefPerk.forget(p.getUUID());
+            Mob first = dressed(h, p, EntityType.ZOMBIE);
+            int before = carried(p);
+            pick(p, first);
+            if (carried(p) > before) continue;
+            caught++;
+            for (int i = 0; i < 20; i++) pick(p, dressed(h, p, EntityType.ZOMBIE));
+            yes(h, "no second try while lying low", carried(p) == before);
+        }
+        yes(h, "got caught sometimes", caught > 10);
+        // what is safe
+        PerkManager.set(p, Perk.THIEF, "test", 3, false);
+        Mob kept = dressed(h, p, EntityType.ZOMBIE);
+        kept.setDropChance(EquipmentSlot.HEAD, 0);
+        kept.setDropChance(EquipmentSlot.MAINHAND, 0);
+        yes(h, "gear that never drops is safe", ThiefPerk.stealable(kept).isEmpty() && !pick(p, kept));
+        yes(h, "bosses are safe", ThiefPerk.stealable(dressed(h, p, EntityType.WITHER)).isEmpty());
+        p.getInventory().setItem(8, new ItemStack(Items.STICK));
+        yes(h, "needs an empty hand", !pick(p, dressed(h, p, EntityType.ZOMBIE)));
+        p.getInventory().setItem(8, ItemStack.EMPTY);
+        p.setShiftKeyDown(false);
+        yes(h, "needs sneaking", !pick(p, dressed(h, p, EntityType.ZOMBIE)));
         h.succeed();
     }
 

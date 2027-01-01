@@ -89,6 +89,17 @@ With Ponder and Thaumaturge installed: Salis Mundus, Research Table, Crucible, I
 scenes. Code in `client/ponder/`; schematics from `tools/gen_ponder_schematics.py`; scene text must also be in `en_us.json`
 (`tools/ponder_lang.py`).
 
+## Thief (2.5.0)
+Three levels of one perk. Put three skills in any tree, each with its own level; the highest one counts:
+
+```json
+{"type": "kskills_perks:perk", "data": {"perk": "thief", "level": 1}}
+```
+
+Sneak and right-click a mob with an empty hand to steal one random thing it wears or holds, as it is. Chances (`thief_chance`, 20/60/90%),
+the wait after getting caught (`thief_cooldown`, 10 s) and `thief_one_per_mob` are in `kskills_perks-common.toml`. Never from bosses, pets
+or gear with a drop chance of 0. Tags: `kskills_perks:cannot_rob` (entity types), `kskills_perks:cannot_steal` (items).
+
 ## Building
 Java 25. Copy the jars named in `libs/README.txt` into `libs/`, then `./gradlew build`.
 
